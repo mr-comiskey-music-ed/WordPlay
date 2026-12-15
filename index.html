@@ -19,9 +19,9 @@
     <a href="./" id="home-btn" class="home" title="Back to the start screen">WordPlay</a>
     <!-- The three modes. The one you're in is in color; the others are gray until you point at them. -->
     <nav class="mode-tabs" aria-label="Modes">
-      <a href="?m=flow" class="mode-tab c0" data-mode="flow">Word Flow</a>
-      <a href="?m=prompt" class="mode-tab c1" data-mode="prompt">Lyric Prompt</a>
-      <a href="?m=board" class="mode-tab c2" data-mode="board">Rhyme Board</a>
+      <a href="?m=flow" class="mode-tab" data-color="1" data-mode="flow">Word Flow</a>
+      <a href="?m=prompt" class="mode-tab" data-color="2" data-mode="prompt">Lyric Prompt</a>
+      <a href="?m=board" class="mode-tab" data-color="3" data-mode="board">Rhyme Board</a>
     </nav>
     <div class="top-actions">
       <button id="panel-btn" class="icon-btn" type="button" title="Settings" aria-label="Open settings" aria-controls="panel" aria-expanded="false">
@@ -37,6 +37,7 @@
     <div id="beatbar" class="beatbar" hidden></div>
     <nav class="wall-links">
       <button id="link-btn" class="link-btn" type="button" hidden>Share link</button>
+      <button id="img-btn" class="link-btn" type="button" hidden>Save as image</button>
       <button id="fs-btn" class="link-btn" type="button">Full screen</button>
     </nav>
   </footer>

@@ -7,7 +7,7 @@ import * as beat from "./beat.js";
 import { wordFlowMode } from "./wordflow.js";
 import { lyricPromptMode } from "./lyricprompt.js";
 import { rhymeBoardMode } from "./rhymeboard.js";
-import { h, section, toast, copyText } from "./ui.js";
+import { h, section, toast, copyText, bandOf } from "./ui.js";
 
 const LINK_COPIED = "Link copied: everyone who opens it gets these words";
 
@@ -15,7 +15,7 @@ const MODES = { flow: wordFlowMode, prompt: lyricPromptMode, board: rhymeBoardMo
 
 const START_CARDS = [
   { id: "flow", name: "Word Flow", front: "Freestyle", back: "Words land on the beat. Rhyme, flow, and keep moving.", color: 0 },
-  { id: "prompt", name: "Lyric Prompt", front: "Write", back: "A prompt, a constraint, and a timer. Make choices fast.", color: 1 },
+  { id: "prompt", name: "Lyric Prompt", front: "Write", back: "A prompt and a constraint. Make choices fast.", color: 1 },
   { id: "board", name: "Rhyme Board", front: "Rhymes", back: "A whole wall of rhymes, big enough for the back row.", color: 2 },
 ];
 
@@ -28,6 +28,8 @@ const linkBtn = document.getElementById("link-btn");
 const scrim = document.getElementById("scrim");
 const fsBtn = document.getElementById("fs-btn");
 const homeBtn = document.getElementById("home-btn");
+const imgBtn = document.getElementById("img-btn");
+const panelClose = document.getElementById("panel-close");
 
 let bank = null;
 let cleanup = null;
@@ -51,10 +53,10 @@ function themeSection() {
   const current = document.documentElement.dataset.theme;
   return section(
     "Theme",
-    h("div", { class: "seg" },
+    h("div", { class: "chips" },
       [["dark", "Dark"], ["light", "Light"]].map(([value, label]) =>
         h("button", {
-          class: "seg-btn" + (current === value ? " on" : ""),
+          class: "chip",
           "aria-pressed": current === value ? "true" : "false",
           onclick: () => { saveTheme(value); applyTheme(value); fillPanel(); },
         }, label)))
@@ -69,12 +71,20 @@ function keysSection() {
       h("kbd", {}, "Space"), " play or pause the beat   ",
       h("kbd", {}, "←"), " ", h("kbd", {}, "→"), " back or ahead 5 seconds   ",
       h("kbd", {}, "F"), " full screen   ",
-      h("kbd", {}, "Esc"), " close settings")
+      h("kbd", {}, "Esc"), " close settings   ",
+      h("kbd", {}, "Tab"), " move between buttons")
   );
 }
 
-linkBtn.addEventListener("click", async () => {
+async function copyLink() {
   toast((await copyText(state.link())) ? LINK_COPIED : "Couldn't copy. Try again.");
+}
+linkBtn.addEventListener("click", copyLink);
+
+// "Save as image" works in the modes that can draw a picture (Lyric Prompt and Rhyme Board)
+imgBtn.addEventListener("click", () => {
+  const mode = MODES[state.get("m")];
+  if (mode && mode.saveImage) mode.saveImage(ctx);
 });
 
 // ------------------------------------------------------------------ full screen
@@ -82,7 +92,7 @@ linkBtn.addEventListener("click", async () => {
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
   else if (document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().catch(() => toast("Full screen isn't available here."));
+    document.documentElement.requestFullscreen().catch(() => toast("Full screen isn't available here"));
   }
 }
 fsBtn.addEventListener("click", toggleFullscreen);
@@ -92,15 +102,23 @@ document.addEventListener("fullscreenchange", () => {
 
 // ------------------------------------------------------------------ settings panel
 
+// Opening the panel moves keyboard focus into it (to Close), and closing it
+// puts focus back on the settings button.
 function openPanel(open) {
+  const wasOpen = panel.classList.contains("open");
   panel.classList.toggle("open", open);
   scrim.hidden = !open;
   panel.setAttribute("aria-hidden", open ? "false" : "true");
   panelBtn.setAttribute("aria-expanded", open ? "true" : "false");
-  if (open) fillPanel();
+  if (open) {
+    fillPanel();
+    panelClose.focus();
+  } else if (wasOpen && panel.contains(document.activeElement)) {
+    panelBtn.focus();
+  }
 }
 panelBtn.addEventListener("click", () => openPanel(!panel.classList.contains("open")));
-document.getElementById("panel-close").addEventListener("click", () => openPanel(false));
+panelClose.addEventListener("click", () => openPanel(false));
 scrim.addEventListener("click", () => openPanel(false));
 
 function fillPanel() {
@@ -114,16 +132,23 @@ function fillPanel() {
     mode.panel(ctx),
     section(
       "Class link",
-      h("p", { class: "hint" }, "Everyone who opens this link gets the same words and prompts. ",
-        "Class code: ", h("strong", {}, ctx.seed)),
+      h("p", { class: "hint" }, "Everyone who opens the class link gets the same words and prompts."),
       h("div", { class: "btn-row" },
-        h("button", { class: "btn", onclick: async () => toast((await copyText(state.link())) ? LINK_COPIED : "Couldn't copy. Try again.") }, "Copy class link"),
-        h("button", { class: "btn btn-quiet", onclick: () => { state.set({ s: makeSeed(), n: null, bk: null, bsh: null }); route(); } }, "New words for everyone"))
+        h("button", { class: "btn", onclick: copyLink }, "Share link"),
+        h("button", { class: "btn btn-quiet", onclick: newWordsForEveryone }, "New words for everyone"))
     ),
     themeSection(),
     keysSection()
   );
   panelBody.scrollTop = scrollTop;
+}
+
+// New words and prompts for the whole class. The old link is kept in the
+// browser's history, so Undo (or the Back button) brings it back.
+function newWordsForEveryone() {
+  state.set({ s: makeSeed(), n: null, bk: null, bsh: null }, { push: true });
+  route();
+  toast("New words: share the new link with the class", () => history.back());
 }
 
 // ------------------------------------------------------------------ opening a mode
@@ -152,7 +177,6 @@ async function openMode(id, from) {
     return route();
   };
   if (reduceMotion || !from) return go();
-
   opening = true;
   markTab(id);
   const source = from.getBoundingClientRect();
@@ -220,6 +244,7 @@ function renderStart() {
   markTab(null);
   document.title = "WordPlay";
   linkBtn.hidden = true;
+  imgBtn.hidden = true;
   beat.showBeatBar(false);
   stage.replaceChildren(
     h(
@@ -233,7 +258,8 @@ function renderStart() {
           h(
             "button",
             {
-              class: `card start-card c${c.color}`,
+              class: "card start-card",
+              "data-color": bandOf(c.color),
               onclick: (e) => openMode(c.id, e.currentTarget),
             },
             h("span", { class: "card-label" }, c.front),
@@ -264,6 +290,7 @@ async function route() {
     }
   }
   linkBtn.hidden = false;
+  imgBtn.hidden = !mode.saveImage;
   markTab(mode.id);
   document.title = `WordPlay · ${mode.title}`;
   beat.showBeatBar(mode.usesBeat);
@@ -283,13 +310,35 @@ window.addEventListener("popstate", () => {
   route();
 });
 
+// After a mouse click, a button lets go of keyboard focus, so Space and F
+// keep working as shortcuts. (Buttons in the settings panel keep focus.)
+document.addEventListener("click", (e) => {
+  const button = e.target.closest("button");
+  if (e.detail > 0 && button && !panel.contains(button)) button.blur();
+});
+
+// Keep Tab inside the settings panel while it's open
+function trapTab(e) {
+  const items = [...panel.querySelectorAll("button, input, select, textarea")].filter((el) => el.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+
 // Keyboard: Space plays or pauses the beat, the arrows skip 5 seconds back or ahead,
 // F is full screen, and Escape closes the panel.
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Tab" && panel.classList.contains("open")) return trapTab(e);
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "Escape") return openPanel(false);
-  const tag = e.target.tagName;
-  if (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(tag)) return;
+  if (panel.classList.contains("open")) return;
+  // Typing in a text box never triggers a shortcut
+  const t = e.target;
+  if (t.tagName === "TEXTAREA" || t.tagName === "SELECT" || (t.tagName === "INPUT" && !["checkbox", "radio", "button"].includes(t.type))) return;
+  // Space and Enter on a focused button press that button, as usual
+  if ((e.key === " " || e.key === "Enter") && t.closest("button, a")) return;
   if (e.key === " " && !document.getElementById("beatbar").hidden) {
     e.preventDefault();
     beat.toggle();

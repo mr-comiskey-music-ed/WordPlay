@@ -8,7 +8,7 @@ import { flowSettings } from "./wordflow.js";
 import { sideBoard, boardPanel } from "./rhymeboard.js";
 import { savePromptImage } from "./image.js";
 import * as beat from "./beat.js";
-import { h, section, segmented, toggle, selectField, toast, copyText, deal } from "./ui.js";
+import { h, section, segmented, toggle, selectField, toast, copyText, deal, bandOf } from "./ui.js";
 
 function promptSettings() {
   return {
@@ -46,8 +46,10 @@ function cardElement(card) {
   const items = card.items || [];
   return h(
     "article",
-    { class: `card prompt-card c${card.color} deal` },
+    { class: "card prompt-card deal", "data-color": bandOf(card.color) },
     h("div", { class: "card-label" }, card.kicker),
+    // Everything under the band sits in one box that the app sizes to fit the card
+    h("div", { class: "prompt-content" },
     h("h2", { class: "prompt-title" }, card.title),
     card.big ? h("p", { class: "prompt-big" + (card.big.length > 40 ? " smaller" : "") }, card.big) : null,
     items.length
@@ -64,9 +66,34 @@ function cardElement(card) {
           )
         )
       : null,
-    card.tip ? h("p", { class: "prompt-tip" }, card.tip) : null,
-    h("div", { class: "prompt-foot" }, h("span", { class: "chip" }, card.foot))
+    card.tip ? h("p", { class: "prompt-tip" }, card.tip) : null),
+    h("div", { class: "prompt-foot" }, h("span", { class: "prompt-length" }, card.foot))
   );
+}
+
+// Makes the prompt as big as it can be while everything still fits on the
+// card without scrolling (like the Rhyme Board's fitBoard). On a phone the
+// page scrolls instead.
+const MIN_FIT = 0.55;
+const MAX_FIT = 1.6;
+
+function fitPrompt(cardEl) {
+  const content = cardEl.querySelector(".prompt-content");
+  if (window.innerWidth <= 700) {
+    cardEl.style.removeProperty("--fit");
+    return;
+  }
+  const fits = () => content.scrollHeight <= content.clientHeight + 1 && content.scrollWidth <= content.clientWidth + 1;
+  // Try sizes halfway between "too big" and "fits" until they're close.
+  let low = MIN_FIT;
+  let high = MAX_FIT;
+  while (high - low > 0.02) {
+    const mid = (low + high) / 2;
+    cardEl.style.setProperty("--fit", mid.toFixed(3));
+    if (fits()) low = mid;
+    else high = mid;
+  }
+  cardEl.style.setProperty("--fit", low.toFixed(3));
 }
 
 // Plain text version for "Copy prompt"
@@ -111,19 +138,26 @@ export const lyricPromptMode = {
       h("button", { class: "btn btn-play btn-big", onclick: () => { state.set({ n: s.n + 1 }); timer.left = s.timer; timer.running = false; ctx.rerender(); } }, "New prompt"),
       s.n > 0 ? h("button", { class: "btn btn-quiet", onclick: () => { state.set({ n: s.n - 1 || null }); ctx.rerender(); } }, "Back") : null,
       h("button", { class: "btn", onclick: async () => toast((await copyText(cardText(card))) ? "Prompt copied: paste it into Classroom or a doc" : "Couldn't copy. Try again.") }, "Copy prompt"),
-      h("button", { class: "btn", onclick: () => savePromptImage(card) }, "Save as image"),
       h("button", { class: "btn btn-quiet", "aria-pressed": s.board ? "true" : "false", onclick: () => { state.set({ board: s.board ? null : true }); ctx.rerender(); } },
         s.board ? "Hide Rhyme Board" : "Rhyme Board"),
       timerBox
     );
 
+    const cardEl = cardElement(card);
     const body = h(
       "div",
       { class: "prompt-body" + (s.board ? " with-side" : "") },
-      h("div", { class: "prompt-main" }, cardElement(card)),
+      h("div", { class: "prompt-main" }, cardEl),
       s.board ? h("aside", { class: "prompt-side" }, sideBoard(ctx)) : null
     );
     stage.replaceChildren(h("div", { class: "prompt-mode" }, body, actions));
+
+    // Size the prompt to fill the card, and again when the window changes size
+    const refit = () => fitPrompt(cardEl);
+    refit();
+    document.fonts?.ready.then(refit);
+    const watcher = new ResizeObserver(refit);
+    watcher.observe(stage);
 
     let raf = 0;
     timer.last = performance.now();
@@ -149,16 +183,26 @@ export const lyricPromptMode = {
       timer.running = !timer.running;
     });
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      watcher.disconnect();
+    };
+  },
+
+  saveImage(ctx) {
+    return savePromptImage(currentPrompt(ctx));
   },
 
   panel(ctx) {
     const s = promptSettings();
     const set = (changes) => { state.set(changes); ctx.rerender(); };
+    // Prompt types, grouped by category in the menu
     const typeOptions = [["any", "Any type (random)"]];
     for (const c of CATEGORIES) {
-      typeOptions.push([`cat:${c.id}`, `Any ${c.name.toLowerCase()}`]);
-      for (const t of TYPES.filter((x) => x.cat === c.id)) typeOptions.push([t.id, `   ${c.name}: ${t.name}`]);
+      typeOptions.push({
+        group: c.name,
+        options: [[`cat:${c.id}`, `Any ${c.name.toLowerCase()}`], ...TYPES.filter((x) => x.cat === c.id).map((t) => [t.id, t.name])],
+      });
     }
     const own = h("textarea", { rows: 5, placeholder: "One line per row. These are used for \"Every other line\" prompts." });
     own.value = s.own.join("\n");

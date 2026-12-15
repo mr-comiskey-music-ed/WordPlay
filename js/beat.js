@@ -391,8 +391,11 @@ function syncControls() {
   el.one.hidden = isClock();
   el.listen.hidden = isClock() || !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
   el.videoBox.hidden = isClock();
+  // A pasted link needs its BPM and downbeat set, so the timing controls show
+  if (c === "yt") showTiming(true);
   const b = listBeat();
-  if (b) el.credit.textContent = `${b.title} | ${b.producer}`;
+  // Placeholder credits ("Producer TBD") stay off the screen
+  if (b) el.credit.textContent = /tbd/i.test(b.producer) ? "" : `${b.title} | ${b.producer}`;
   else if (c === "click") el.credit.textContent = "Click track with a one-bar count-in";
   else if (c === "silent") el.credit.textContent = "No sound: the bar count still runs";
   else el.credit.textContent = state.get("yt") ? "Your beat: set the BPM and tap on the 1" : "";
@@ -416,7 +419,7 @@ export function setupBeatBar(container) {
   ).join("");
   bar.innerHTML = `
     <div class="bb-group">
-      <button class="btn btn-play bb-play" aria-pressed="false">Play</button>
+      <button class="btn bb-play" aria-pressed="false">Play</button>
       <button class="btn btn-quiet bb-restart" title="Back to the start of the beat">Restart</button>
     </div>
     <div class="bb-group bb-source">
@@ -431,11 +434,12 @@ export function setupBeatBar(container) {
       <input class="bb-link" type="url" placeholder="Paste a YouTube link, then press Enter" hidden>
       <span class="bb-credit"></span>
     </div>
-    <div class="bb-group">
+    <button class="btn btn-quiet bb-timing-btn" aria-expanded="false" aria-controls="bb-timing">Beat timing</button>
+    <div class="bb-group bb-timing" id="bb-timing" hidden>
       <label class="bb-label">BPM <input class="bb-bpm" type="number" min="50" max="200" step="1"></label>
       <button class="btn btn-quiet bb-listen" title="Chrome shares this tab's sound for 10 seconds to find the BPM">Listen</button>
-      <button class="btn btn-quiet bb-tap">Tap tempo</button>
-      <button class="btn btn-quiet bb-one" title="Tap right on a downbeat to line the words up">Tap on the 1</button>
+      <button class="btn btn-quiet bb-tap" title="Tap along with the beat to find its BPM">Tap tempo</button>
+      <button class="btn btn-quiet bb-one" title="Press right on a downbeat (the 1) so the words land on the bar">Tap on the 1</button>
       <span class="bb-hint" aria-live="polite"></span>
     </div>
     <div class="bb-group bb-count" aria-hidden="true">
@@ -451,7 +455,11 @@ export function setupBeatBar(container) {
     link: q(".bb-link"), credit: q(".bb-credit"), bpm: q(".bb-bpm"),
     tap: q(".bb-tap"), one: q(".bb-one"), listen: q(".bb-listen"), hint: q(".bb-hint"), dots: [...bar.querySelectorAll(".bb-dots i")],
     barnum: q(".bb-barnum"), video: q(".bb-video"), videoBox: q(".bb-videobox"),
+    timingBtn: q(".bb-timing-btn"), timing: q(".bb-timing"),
   };
+
+  // BPM, Tap tempo, and Tap on the 1 stay tucked away until you need them
+  el.timingBtn.addEventListener("click", () => showTiming(el.timing.hidden));
 
   el.play.addEventListener("click", toggle);
   el.restart.addEventListener("click", restart);
@@ -487,6 +495,12 @@ export function setupBeatBar(container) {
 
   syncControls();
   requestAnimationFrame(tick);
+}
+
+function showTiming(show) {
+  el.timing.hidden = !show;
+  el.timingBtn.setAttribute("aria-expanded", show ? "true" : "false");
+  el.timingBtn.textContent = show ? "Hide timing" : "Beat timing";
 }
 
 // Show the beat bar (and get the video ready) or hide it.

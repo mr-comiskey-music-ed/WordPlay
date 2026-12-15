@@ -22,14 +22,17 @@
   --paper: #f3f0e8;
   --ink: #22262a;      /* card text */
   --ink-soft: #454b50; /* smaller text on cards */
-  --ink-faint: #7a7f83; /* near rhymes (lighter than perfect rhymes) */
+  --ink-faint: #5f6468; /* near rhymes (lighter than perfect rhymes) */
   --ink-line: rgba(34, 38, 42, 0.35); /* outlines drawn on paper */
 
-  /* Band colors (CueCard's slots 1, 2, 3, and 5) */
+  /* Band colors, the same six as CueCard. WordPlay uses 1, 2, 3, and 5
+     (yellow, red, blue, and green), set on an element with data-color. */
   --band-1: #dcb958; --band-1-text: #22262a; /* yellow */
   --band-2: #a94f45; --band-2-text: #ffffff; /* red */
   --band-3: #3a6c88; --band-3-text: #ffffff; /* blue */
+  --band-4: #d08c4e; --band-4-text: #22262a; /* orange */
   --band-5: #527350; --band-5-text: #ffffff; /* green */
+  --band-6: #6b5a85; --band-6-text: #ffffff; /* purple */
 }
 
 /* ---------- The two walls ---------- */
@@ -90,7 +93,13 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+/* Keyboard focus: a 3px outline in the text color of whatever surface the
+   control sits on (the wall, a paper card, or the settings panel), so it
+   always shows up. */
+:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.card :focus-visible { outline-color: var(--ink); }
+.panel :focus-visible { outline-color: var(--panel-text); }
+.toast :focus-visible { outline-color: var(--button-text); }
 svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Buttons ---------- */
@@ -188,9 +197,6 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
   opacity: 0.5;
   transition: filter 0.15s, opacity 0.15s, box-shadow 0.15s;
 }
-.mode-tab.c0 { --band: var(--band-1); --band-text: var(--band-1-text); }
-.mode-tab.c1 { --band: var(--band-2); --band-text: var(--band-2-text); }
-.mode-tab.c2 { --band: var(--band-3); --band-text: var(--band-3-text); }
 .mode-tab:hover, .mode-tab:focus-visible { filter: none; opacity: 1; }
 .mode-tab.active { filter: none; opacity: 1; box-shadow: var(--shadow); }
 
@@ -212,11 +218,13 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
   background-image: url(../textures/paper-grain.png);
   box-shadow: var(--shadow);
 }
-/* Band colors: c0 yellow, c1 red, c2 blue, c3 green */
-.card.c0 { --band: var(--band-1); --band-text: var(--band-1-text); }
-.card.c1 { --band: var(--band-2); --band-text: var(--band-2-text); }
-.card.c2 { --band: var(--band-3); --band-text: var(--band-3-text); }
-.card.c3 { --band: var(--band-5); --band-text: var(--band-5-text); }
+/* Band colors, same as CueCard: data-color="1" to "6" */
+[data-color="1"] { --band: var(--band-1); --band-text: var(--band-1-text); }
+[data-color="2"] { --band: var(--band-2); --band-text: var(--band-2-text); }
+[data-color="3"] { --band: var(--band-3); --band-text: var(--band-3-text); }
+[data-color="4"] { --band: var(--band-4); --band-text: var(--band-4-text); }
+[data-color="5"] { --band: var(--band-5); --band-text: var(--band-5-text); }
+[data-color="6"] { --band: var(--band-6); --band-text: var(--band-6-text); }
 
 /* The colored band across the top, with the card's label */
 .card-label {
@@ -315,26 +323,32 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .flow-next { font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: clamp(1.2rem, 2.2vw, 2.2rem); color: var(--ink-soft); min-height: 1.2em; }
 .fill-line { font-weight: 600; font-size: clamp(1.5rem, 3vw, 2.8rem); max-width: 30ch; }
 .lifeline-list { display: flex; gap: 0.7rem; list-style: none; margin: 0.4rem 0 0; padding: 0; flex-wrap: wrap; justify-content: center; min-height: 1px; }
+/* Lifeline rhymes are plain words (not buttons), with a light underline */
 .lifeline-list li {
   font-weight: 700; font-size: clamp(1.3rem, 2.4vw, 2.2rem);
-  padding: 0.05em 0.6em; border: 2px solid var(--ink-line); border-radius: 5px;
+  padding: 0.05em 0.3em;
+  text-decoration: underline 2px var(--ink-line); text-underline-offset: 0.18em;
 }
 .flow-actions, .prompt-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
 .flow-side { min-height: 0; overflow: auto; padding: 2px 30px 30px 2px; }
 
 /* ---------- Lyric Prompt ---------- */
-.prompt-mode { display: flex; flex-direction: column; gap: clamp(14px, 1.5vw, 28px); min-height: 100%; }
-.prompt-body { flex: 1; display: grid; gap: clamp(16px, 2.05vw, 40px); align-items: start; }
+/* The prompt card fills the space above the buttons, so New prompt, Copy
+   prompt, and the timer are always on screen. lyricprompt.js picks the
+   biggest text size (--fit) that still fits on the card. */
+.prompt-mode { display: flex; flex-direction: column; gap: clamp(14px, 1.5vw, 28px); height: 100%; }
+.prompt-body { flex: 1; min-height: 0; display: grid; gap: clamp(16px, 2.05vw, 40px); }
 .prompt-body.with-side { grid-template-columns: minmax(0, 1fr) minmax(280px, 34%); }
-.prompt-main { display: flex; justify-content: center; }
-.prompt-card { width: min(100%, 1100px); }
-.prompt-title { font-weight: 600; font-size: clamp(1.6rem, 2.8vw, 2.8rem); line-height: 1.2; margin: 0.9rem 0 0.6rem; }
-.prompt-big { font-weight: 700; font-size: clamp(2.4rem, 5.5vw, 5rem); line-height: 1.05; margin: 0.4rem 0 0.8rem; }
-.prompt-big.smaller { font-size: clamp(2rem, 4vw, 3.8rem); }
-.prompt-tip { font-weight: 600; font-size: clamp(1.1rem, 1.8vw, 1.7rem); color: var(--ink-soft); margin: 1rem 0 0; }
-.prompt-foot { margin-top: 0.8rem; display: flex; justify-content: flex-end; }
-.prompt-foot .chip { font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: clamp(1rem, 1.3vw, 1.5rem); color: var(--ink-soft); }
-.prompt-items { margin: 0; padding: 0; list-style: none; font-weight: 600; font-size: clamp(1.4rem, 2.4vw, 2.2rem); }
+.prompt-main { display: flex; justify-content: center; min-height: 0; }
+.prompt-card { width: min(100%, 1400px); height: 100%; overflow: hidden; }
+.prompt-content { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: safe center; }
+.prompt-title { font-weight: 600; font-size: calc(clamp(1.6rem, 2.8vw, 2.8rem) * var(--fit, 1)); line-height: 1.2; margin: 0.6em 0 0.4em; text-wrap: balance; }
+.prompt-big { font-weight: 700; font-size: calc(clamp(2.4rem, 5.5vw, 5rem) * var(--fit, 1)); line-height: 1.05; margin: 0.1em 0 0.25em; text-wrap: balance; }
+.prompt-big.smaller { font-size: calc(clamp(2rem, 4vw, 3.8rem) * var(--fit, 1)); }
+.prompt-tip { font-weight: 600; font-size: calc(clamp(1.1rem, 1.8vw, 1.7rem) * var(--fit, 1)); color: var(--ink-soft); margin: 0.8em 0 0; text-wrap: pretty; }
+.prompt-foot { flex: none; margin-top: 0.6rem; display: flex; justify-content: flex-end; }
+.prompt-length { font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: clamp(1rem, 1.3vw, 1.5rem); color: var(--ink-soft); }
+.prompt-items { margin: 0; padding: 0; list-style: none; font-weight: 600; font-size: calc(clamp(1.4rem, 2.4vw, 2.2rem) * var(--fit, 1)); }
 .prompt-items li { display: flex; gap: 0.8rem; align-items: baseline; padding: 0.15em 0; }
 .prompt-items.two-col { columns: 2; column-gap: 3rem; }
 .prompt-items.two-col li { break-inside: avoid; }
@@ -342,7 +356,9 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .prompt-items li.blank .text { flex: 1; border-bottom: 2px solid rgba(34, 38, 42, 0.3); min-height: 1.2em; }
 .prompt-items li.check::before { content: ""; width: 0.75em; height: 0.75em; border: 2px solid var(--ink); border-radius: 3px; flex: none; transform: translateY(0.06em); }
 .layout-chips { display: flex; flex-wrap: wrap; gap: 0.7rem; }
-.layout-chips li { border: 2px solid var(--ink-line); border-radius: 5px; padding: 0.15em 0.75em; }
+/* Word lists (like noun + verb) are plain words with a light underline, not buttons */
+.layout-chips { gap: 0.4rem 1.4rem; }
+.layout-chips li { padding: 0.1em 0; text-decoration: underline 2px var(--ink-line); text-underline-offset: 0.18em; }
 .layout-endwords { display: grid; grid-template-columns: 1fr 1fr; gap: 0.1rem 2rem; max-width: 34em; }
 .prompt-items.layout-endwords.two-col { columns: auto; }
 .layout-scheme { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.1rem 1.5rem; }
@@ -350,7 +366,7 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .layout-acrostic li .text { font-size: 1.4em; }
 .prompt-timer { display: flex; gap: 0.5rem; align-items: center; margin-left: 1rem; }
 .prompt-timer .round-timer { margin: 0; }
-.prompt-side { min-width: 0; }
+.prompt-side { min-width: 0; min-height: 0; overflow: auto; padding: 2px 6px 30px 2px; }
 
 /* ---------- Rhyme Board ---------- */
 /* The board fills the space under the toolbar. rhymeboard.js picks the
@@ -404,6 +420,8 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .beatbar .btn-quiet { border: 0; padding: 0 10px; }
 .beatbar .btn-quiet:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .beatbar .btn.flash { background: var(--button); color: var(--button-text); }
+/* The beat's Play button is outlined, so the mode's own Start button is the one solid button */
+.beatbar .bb-play { min-width: 5.5em; }
 .bb-label { display: flex; align-items: center; gap: 8px; font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: clamp(1.05rem, 1.3vw, 1.6rem); }
 .bb-select, .bb-bpm, .bb-link {
   min-height: 40px; padding: 0 0.5em; border: 0; border-radius: 5px;
@@ -412,8 +430,8 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 }
 .bb-bpm { width: 4.5rem; }
 .bb-link { width: 18rem; }
-.bb-credit { font-family: "Barlow Condensed", sans-serif; font-weight: 500; font-size: 1rem; color: var(--deck-text); max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bb-hint { font-family: "Barlow Condensed", sans-serif; font-weight: 500; font-size: 1rem; color: var(--deck-text); max-width: 22rem; }
+.bb-credit { font-family: "Barlow Condensed", sans-serif; font-weight: 500; font-size: clamp(1.05rem, 1.3vw, 1.6rem); color: var(--deck-text); max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-hint { font-family: "Barlow Condensed", sans-serif; font-weight: 500; font-size: clamp(1.05rem, 1.3vw, 1.6rem); color: var(--deck-text); max-width: 22rem; }
 .bb-hint:empty { display: none; }
 .bb-dots { display: flex; gap: 6px; }
 .bb-dots i { width: 0.85rem; height: 0.85rem; border-radius: 50%; border: 2px solid var(--line); }
@@ -439,7 +457,7 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
   visibility: hidden;
   transition: transform 0.2s ease-out, visibility 0.2s;
 }
-.panel.open { transform: none; visibility: visible; }
+.panel.open { transform: none; visibility: visible; transition: transform 0.2s ease-out, visibility 0s; } /* visible right away, so focus can move in */
 .panel-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.4rem 0; }
 .panel-head h2 { margin: 0; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 1.9rem; }
 .panel-body { overflow: auto; padding: 0 1.4rem 2rem; }
@@ -459,13 +477,14 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .hint strong { color: var(--panel-text); }
 .keys { line-height: 1.9; white-space: pre-wrap; }
 kbd { border: 1.5px solid var(--line); border-radius: 5px; padding: 0 0.35em; font-family: inherit; color: var(--panel-text); }
-.seg { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-.seg-btn {
+/* Choices are chips (outlined, filled when on), the same as CueCard */
+.chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.chip {
   min-height: 40px; padding: 0.2em 0.9em; border: 2px solid var(--line); border-radius: 5px; background: transparent;
   font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 1.1rem;
 }
-.seg-btn:hover { border-color: var(--panel-text); }
-.seg-btn.on { background: var(--panel-text); color: var(--panel); border-color: var(--panel-text); }
+.chip:hover { border-color: var(--panel-text); }
+.chip[aria-pressed="true"] { background: var(--panel-text); color: var(--panel); border-color: var(--panel-text); }
 .inline-form { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 /* On/off settings are plain checkboxes, like CueCard's */
 .toggle { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: start; cursor: pointer; }
@@ -483,6 +502,14 @@ kbd { border: 1.5px solid var(--line); border-radius: 5px; padding: 0 0.35em; fo
   opacity: 0; pointer-events: none; transition: opacity 150ms; z-index: 30;
 }
 .toast.show { opacity: 1; }
+/* A message with an Undo button can be clicked */
+.toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 0.8em; padding-right: 0.4em; }
+.toast-btn {
+  min-height: 44px; border: 0; border-radius: 4px; background: transparent; padding: 0 0.6em;
+  font-weight: 700; color: inherit;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
+}
+.toast-btn:hover { background: rgba(127, 127, 127, 0.18); }
 
 /* ---------- Smaller screens ---------- */
 @media (max-width: 900px) {
@@ -507,6 +534,9 @@ kbd { border: 1.5px solid var(--line); border-radius: 5px; padding: 0 0.35em; fo
   .board-find { margin-right: 0; }
   .board-find input { width: 8rem; }
   .layout-scheme { grid-template-columns: 1fr 1fr; }
+  /* On a phone the prompt card grows with its words and the page scrolls */
+  .prompt-mode { height: auto; }
+  .prompt-card, .prompt-content { height: auto; overflow: visible; }
 }
 
 /* ---------- Reduced motion ---------- */

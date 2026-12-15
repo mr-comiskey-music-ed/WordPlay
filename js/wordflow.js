@@ -6,7 +6,7 @@ import * as beat from "./beat.js";
 import { familyOf, makeSequence, lifeline } from "./words.js";
 import { FILL_LINES } from "./prompts-content.js";
 import { boardData, boardSettings, boardElement } from "./rhymeboard.js";
-import { h, section, segmented, multi, toggle, selectField, toast, deal } from "./ui.js";
+import { h, section, segmented, multi, toggle, selectField, toast, deal, bandOf } from "./ui.js";
 
 export function flowSettings(b) {
   const diff = state.get("diff", "easy");
@@ -48,7 +48,7 @@ function fitWord(el) {
   el.style.fontSize = Math.floor((size * room) / el.scrollWidth) + "px";
 }
 
-function laneEl(label, color = "c0", battle = false) {
+function laneEl(label, color = 0, battle = false) {
   const parts = {
     kicker: h("div", { class: "card-kicker" }),
     fill: h("div", { class: "fill-line" }),
@@ -58,7 +58,7 @@ function laneEl(label, color = "c0", battle = false) {
   };
   // The colored band across the top of the card holds the label
   const band = h("div", { class: "card-label" }, label, battle ? h("span", { class: "your-turn" }, ": your turn") : null);
-  parts.card = h("div", { class: `card word-card ${color}` }, band, parts.kicker, parts.fill, parts.word, parts.next, parts.life);
+  parts.card = h("div", { class: "card word-card", "data-color": bandOf(color) }, band, parts.kicker, parts.fill, parts.word, parts.next, parts.life);
   parts.root = h("section", { class: "lane" }, parts.card);
   return parts;
 }
@@ -84,7 +84,7 @@ export const wordFlowMode = {
       s.battle ? `switch sides every ${s.turn} bars` : "",
     ].filter(Boolean).join(", ");
     const lanes = s.battle
-      ? { a: laneEl("Side A", "c0", true), b: laneEl("Side B", "c2", true) }
+      ? { a: laneEl("Side A", 0, true), b: laneEl("Side B", 2, true) }
       : { a: laneEl(about) };
     const timerEl = h("div", { class: "round-timer", hidden: !s.round });
     const info = h("div", { class: "flow-info", hidden: !s.round }, timerEl);
@@ -115,7 +115,7 @@ export const wordFlowMode = {
     });
     skipBtn.addEventListener("click", () => { skip++; });
     lifeBtn.addEventListener("click", () => {
-      if (!current) return toast("Press Start first.");
+      if (!current) return toast("Press Start first: the Lifeline shows rhymes for the word on screen");
       const lane = Object.values(lanes).find((l) => l.root.classList.contains("active")) || lanes.a;
       const words = lifeline(ctx.bank, current, ctx.seed);
       lane.life.replaceChildren(...words.map((w) => h("li", {}, w)));
@@ -266,7 +266,7 @@ export const wordFlowMode = {
     const rhymeInput = h("input", { type: "text", value: s.rhymeWord, placeholder: "Type a word, like light", spellcheck: "false" });
     const applyRhyme = () => {
       const word = rhymeInput.value.trim().toLowerCase();
-      if (word && !familyOf(ctx.bank, word)) return toast(`"${word}" isn't in the word bank yet.`);
+      if (word && !familyOf(ctx.bank, word)) return toast(`"${word}" isn't in the word bank yet. Try another word.`);
       set({ rfam: word || null });
     };
     return h(

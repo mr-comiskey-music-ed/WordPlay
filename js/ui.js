@@ -1,5 +1,11 @@
 // Small helpers for building the settings panel and buttons.
 
+// Band colors: WordPlay's color 0 to 3 use the shared band slots 1, 2, 3,
+// and 5 (yellow, red, blue, and green), set with data-color like CueCard.
+export function bandOf(color) {
+  return ["1", "2", "3", "5"][color] || "1";
+}
+
 // h("button", { class: "btn", onclick: fn }, "Label") makes an element.
 export function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -30,12 +36,12 @@ export function segmented(label, options, current, onPick) {
     h("span", { class: "field-label" }, label),
     h(
       "div",
-      { class: "seg", role: "group", "aria-label": label },
+      { class: "chips", role: "group", "aria-label": label },
       options.map(([value, text]) =>
         h(
           "button",
           {
-            class: "seg-btn" + (String(value) === String(current) ? " on" : ""),
+            class: "chip",
             "aria-pressed": String(value) === String(current) ? "true" : "false",
             onclick: () => onPick(value),
           },
@@ -55,12 +61,12 @@ export function multi(label, options, currentList, onChange) {
     h("span", { class: "field-label" }, label),
     h(
       "div",
-      { class: "seg", role: "group", "aria-label": label },
+      { class: "chips", role: "group", "aria-label": label },
       options.map(([value, text]) =>
         h(
           "button",
           {
-            class: "seg-btn" + (set.has(String(value)) ? " on" : ""),
+            class: "chip",
             "aria-pressed": set.has(String(value)) ? "true" : "false",
             onclick: () => {
               if (set.has(String(value))) set.delete(String(value));
@@ -86,7 +92,10 @@ export function toggle(label, on, onChange, hint = "") {
   );
 }
 
+// A drop-down menu. An option can also be a group:
+// { group: "Starters", options: [[value, text], ...] }
 export function selectField(label, options, current, onChange) {
+  const option = ([value, text]) => h("option", { value, selected: String(value) === String(current) }, text);
   return h(
     "label",
     { class: "field" },
@@ -94,24 +103,26 @@ export function selectField(label, options, current, onChange) {
     h(
       "select",
       { onchange: (e) => onChange(e.target.value) },
-      options.map(([value, text]) =>
-        h("option", { value, selected: String(value) === String(current) }, text)
-      )
+      options.map((o) => (o.group ? h("optgroup", { label: o.group }, o.options.map(option)) : option(o)))
     )
   );
 }
 
-// A short message that pops up and fades (like "Copied!").
-export function toast(message) {
+// A short message that pops up and fades (like "Link copied").
+// Pass an action (like undo) to add an "Undo" button; those messages stay
+// up a little longer so there's time to press it.
+export function toast(message, action) {
   let t = document.querySelector(".toast");
   if (!t) {
     t = h("div", { class: "toast", role: "status", "aria-live": "polite" });
     document.body.append(t);
   }
   t.textContent = message;
+  if (action) t.append(h("button", { class: "toast-btn", type: "button", onclick: action }, "Undo"));
+  t.classList.toggle("has-action", Boolean(action));
   t.classList.add("show");
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove("show"), 2200);
+  toast.timer = setTimeout(() => t.classList.remove("show", "has-action"), action ? 5000 : 2200);
 }
 
 export async function copyText(text) {

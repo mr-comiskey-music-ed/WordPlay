@@ -3,7 +3,7 @@
 import { state } from "./state.js";
 import { rng, shuffle } from "./rng.js";
 import { goodFamilies, familyOf, nearRhymesOf, sylOk } from "./words.js";
-import { h, section, segmented, multi, toggle, toast } from "./ui.js";
+import { h, section, segmented, multi, toggle, toast, bandOf } from "./ui.js";
 import { saveBoardImage } from "./image.js";
 
 const DIFF_RULES = {
@@ -75,7 +75,7 @@ export function boardElement(groups, { compact = false } = {}) {
     groups.map((g) =>
       h(
         "div",
-        { class: `card board-group c${g.color}` },
+        { class: "card board-group", "data-color": bandOf(g.color) },
         h("div", { class: "card-label board-label" }, "Rhymes with ", h("strong", {}, g.label)),
         h(
           "ul",
@@ -109,7 +109,7 @@ function toolbar(ctx, compact) {
         ctx.rerender();
       },
     },
-    h("label", {}, "Rhymes for ", input),
+    h("label", {}, "Rhymes with ", input),
     h("button", { class: "btn btn-quiet", type: "submit" }, "Go")
   );
   return h(
@@ -120,11 +120,7 @@ function toolbar(ctx, compact) {
     h("button", {
       class: "btn",
       onclick: () => { state.set({ bk: boardSettings().k + 1, bfam: null }); ctx.rerender(); },
-    }, !compact && boardSettings().count > 1 ? "New rhyme families" : "New rhyme family"),
-    compact ? null : h("button", {
-      class: "btn btn-quiet",
-      onclick: () => saveBoardImage(boardData(ctx.bank, ctx.seed, boardSettings())),
-    }, "Save as image")
+    }, !compact && boardSettings().count > 1 ? "New rhyme families" : "New rhyme family")
   );
 }
 
@@ -176,6 +172,9 @@ export const rhymeBoardMode = {
   },
   panel(ctx) {
     return boardPanel(ctx);
+  },
+  saveImage(ctx) {
+    return saveBoardImage(boardData(ctx.bank, ctx.seed, boardSettings()));
   },
 };
 
