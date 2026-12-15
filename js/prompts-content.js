@@ -41,7 +41,6 @@ export const STARTER_LINES = [
 export const STEM_SETS = [
   { name: "Hopes", stems: ["I hope...", "I wish...", "Someday...", "I can see..."] },
   { name: "Thankful", stems: ["I'm thankful for...", "Shout out to...", "I appreciate...", "Without it, I..."] },
-  { name: "I'm from", stems: ["I'm from...", "I'm from...", "Where the...", "I'm from..."] },
   { name: "Flex", stems: ["I'm the type to...", "You can catch me...", "I never...", "I always..."] },
   { name: "What if", stems: ["If I could fly...", "If I ran the school...", "If I had a robot...", "If I could rewind..."] },
   { name: "Then and now", stems: ["I remember...", "Back then...", "Right now...", "Next year..."] },
