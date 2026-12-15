@@ -107,8 +107,10 @@ WordPlay and CueCard share one look, voice, and set of patterns, written down in
 
 WordPlay-only details:
 
-- **Start screen:** three cards (Word Flow, Lyric Prompt, and Rhyme Board). Picking one grows it into a paper card that fills the space under the tabs, then fades to show the mode. The WordPlay title always goes back to the start screen.
-- **Mode tabs:** three tabs centered at the top, in each mode's band color (Word Flow yellow, Lyric Prompt red, and Rhyme Board blue). The current mode's tab is in full color and underlined; the others are gray until you point at them.
+- **Start screen:** three cards (Word Flow, Lyric Prompt, and Rhyme Board). Picking one (or a tab) flies the new mode's own cards in from it, flipping over on the way (`openMode` and `flyIn` in `js/app.js`). The WordPlay title always goes back to the start screen.
+- **Mode tabs:** three tabs centered at the top, in each mode's band color (Word Flow yellow, Lyric Prompt red, and Rhyme Board blue). The current mode's tab is in full color with a shadow; the others are gray and flat until you point at them.
+- **Word Flow words** always stay on one line; `fitWord` in `js/wordflow.js` shrinks a word that's too wide for the card.
+- **Beat keys:** left and right arrows skip the beat 5 seconds back or ahead (`seekBy` in `js/beat.js`). Play/Pause buttons have a fixed width so the bar doesn't shift.
 - **Rhyme Board size:** the words are sized to fill the screen without scrolling (`fitBoard` in `js/rhymeboard.js`).
 - **Bottom of the wall:** the beat player, then the Share link and Full screen links.
 - **Save as image** draws a 1920-wide picture in `js/image.js`.
