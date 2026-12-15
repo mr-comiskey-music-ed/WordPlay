@@ -17,7 +17,12 @@
 <body>
   <header class="topbar">
     <a href="./" id="home-btn" class="home" title="Back to the start screen">WordPlay</a>
-    <span id="mode-title" class="mode-title"></span>
+    <!-- The three modes. The one you're in is in color; the others are gray until you point at them. -->
+    <nav class="mode-tabs" aria-label="Modes">
+      <a href="?m=flow" class="mode-tab c0" data-mode="flow">Word Flow</a>
+      <a href="?m=prompt" class="mode-tab c1" data-mode="prompt">Lyric Prompt</a>
+      <a href="?m=board" class="mode-tab c2" data-mode="board">Rhyme Board</a>
+    </nav>
     <div class="top-actions">
       <button id="panel-btn" class="icon-btn" type="button" title="Settings" aria-label="Open settings" aria-controls="panel" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
