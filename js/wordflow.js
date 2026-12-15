@@ -39,6 +39,15 @@ const fmt = (sec) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
+// Keeps a word on one line: if it's wider than the card, shrink it to fit.
+function fitWord(el) {
+  el.style.fontSize = "";
+  const room = el.clientWidth;
+  if (!room || el.scrollWidth <= room) return;
+  const size = parseFloat(getComputedStyle(el).fontSize);
+  el.style.fontSize = Math.floor((size * room) / el.scrollWidth) + "px";
+}
+
 function laneEl(label, color = "c0", battle = false) {
   const parts = {
     kicker: h("div", { class: "card-kicker" }),
@@ -140,6 +149,7 @@ export const wordFlowMode = {
       l.fill.hidden = !s.fill;
       l.word.textContent = word.w;
       l.word.classList.toggle("long", word.w.length > 9);
+      fitWord(l.word);
       const next = seq[laneId](idx + 1);
       l.next.textContent = s.preview && !dim ? `next: ${next.w}` : "";
       if (!dim) deal(l.card);
@@ -150,8 +160,15 @@ export const wordFlowMode = {
       l.fill.hidden = true;
       l.word.textContent = big;
       l.word.classList.remove("long");
+      fitWord(l.word);
       l.next.textContent = small;
     }
+
+    // Refit the words when the window changes size or the fonts finish loading.
+    const refit = () => Object.values(lanes).forEach((l) => fitWord(l.word));
+    const watcher = new ResizeObserver(refit);
+    Object.values(lanes).forEach((l) => watcher.observe(l.card));
+    document.fonts?.ready.then(refit);
 
     let raf = 0;
     function frame(now) {
@@ -239,6 +256,7 @@ export const wordFlowMode = {
     return () => {
       cancelAnimationFrame(raf);
       offBeat();
+      watcher.disconnect();
     };
   },
 

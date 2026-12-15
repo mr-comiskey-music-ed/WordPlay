@@ -166,9 +166,8 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 
 /* ---------- Mode tabs ---------- */
 /* Each tab is a strip of its mode's band color (Word Flow yellow, Lyric Prompt
-   red, Rhyme Board blue). The mode you're in is in full color, sits a little
-   lower, and has a paper-colored line under it. The others are gray until you
-   point at them. */
+   red, Rhyme Board blue). The mode you're in is in full color with the card
+   shadow. The others are gray, faded, and flat until you point at them. */
 .mode-tabs { display: flex; gap: clamp(6px, 0.7vw, 14px); }
 .mode-tab {
   display: inline-flex;
@@ -184,24 +183,16 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
   line-height: 1.1;
   white-space: nowrap;
   text-decoration: none;
-  box-shadow: var(--shadow);
+  box-shadow: none;
   filter: grayscale(1);
-  opacity: 0.55;
-  transition: filter 0.15s, opacity 0.15s, translate 0.15s;
+  opacity: 0.5;
+  transition: filter 0.15s, opacity 0.15s, box-shadow 0.15s;
 }
 .mode-tab.c0 { --band: var(--band-1); --band-text: var(--band-1-text); }
 .mode-tab.c1 { --band: var(--band-2); --band-text: var(--band-2-text); }
 .mode-tab.c2 { --band: var(--band-3); --band-text: var(--band-3-text); }
 .mode-tab:hover, .mode-tab:focus-visible { filter: none; opacity: 1; }
-.mode-tab.active {
-  filter: none;
-  opacity: 1;
-  font-weight: 700;
-  translate: 0 3px;
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 0.25em;
-}
+.mode-tab.active { filter: none; opacity: 1; box-shadow: var(--shadow); }
 
 .stage { padding: clamp(12px, 1.32vw, 26px) clamp(16px, 3.22vw, 64px); min-height: 0; overflow: auto; }
 .loading { display: grid; place-items: center; height: 100%; font-family: "Barlow Condensed", sans-serif; font-size: 2rem; }
@@ -286,18 +277,10 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .start-card:hover { translate: 0 -3px; }
 .start-name { font-weight: 700; font-size: clamp(2rem, 3.4vw, 3.6rem); line-height: 1; margin-top: auto; }
 .start-back { font-weight: 600; font-size: clamp(1rem, 1.4vw, 1.5rem); color: var(--ink-soft); }
-/* Picking a mode: the card (or tab) grows into this paper card, which
-   fills the space under the tabs and then fades to show the mode.
-   app.js moves and sizes it. */
-.mode-cover { position: fixed; z-index: 20; overflow: hidden; margin: 0; }
-.mode-cover .card-label { white-space: nowrap; }
-.mode-cover-name {
-  margin: auto;
-  font-weight: 700;
-  font-size: clamp(2rem, 6vw, 7rem);
-  line-height: 1;
-  white-space: nowrap;
-}
+/* Opening a mode: the new mode's cards fly in from the card or tab you
+   picked, flipping over from their paper back on the way. app.js moves them;
+   this shows the back for the first half of the flip. */
+.fly-in::before { animation: show-back var(--fly-time, 600ms) linear var(--fly-delay, 0ms) both; }
 
 /* ---------- Word Flow ---------- */
 .flow { display: flex; flex-direction: column; gap: clamp(12px, 1.3vw, 24px); height: 100%; }
@@ -324,7 +307,8 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .word-card .card-kicker { margin-top: auto; }
 .word-card .lifeline-list { margin-bottom: auto; }
 .card-kicker { font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: clamp(1.1rem, 1.8vw, 2rem); color: var(--ink-soft); min-height: 1.2em; }
-.flow-word { font-weight: 700; font-size: clamp(4rem, 13vw, 13rem); line-height: 1; overflow-wrap: anywhere; }
+/* One line, always: wordflow.js shrinks the size if a word is too wide for the card */
+.flow-word { align-self: stretch; font-weight: 700; font-size: clamp(4rem, 13vw, 13rem); line-height: 1.1; white-space: nowrap; }
 .flow-word.long { font-size: clamp(3rem, 9vw, 9rem); }
 .lanes.battle .flow-word { font-size: clamp(3rem, 8vw, 8rem); }
 .lanes.battle .flow-word.long { font-size: clamp(2.4rem, 5.5vw, 5.5rem); }
@@ -412,6 +396,9 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
   gap: 8px 20px; padding-top: 4px;
 }
+/* Wide enough for "Pause" so the bar doesn't shift when it switches */
+.bb-play { min-width: 5.2em; }
+.flow-actions .btn-play { min-width: 6.5em; }
 .bb-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bb-source { min-width: 260px; }
 .beatbar .btn-quiet { border: 0; padding: 0 10px; }

@@ -67,6 +67,7 @@ function keysSection() {
     "Keyboard",
     h("p", { class: "hint keys" },
       h("kbd", {}, "Space"), " play or pause the beat   ",
+      h("kbd", {}, "←"), " ", h("kbd", {}, "→"), " back or ahead 5 seconds   ",
       h("kbd", {}, "F"), " full screen   ",
       h("kbd", {}, "Esc"), " close settings")
   );
@@ -137,10 +138,14 @@ function markTab(id) {
   }
 }
 
-// Opens a mode. The card (or tab) you picked grows into a paper card that
-// fills the space under the tabs, then fades away to show the mode.
+// Opens a mode. Its cards fly in from the card or tab you picked, flipping
+// over from their paper back on the way (one card, or two or three if the
+// mode has more).
+const FLY_TIME = 600; // milliseconds for each card
+const FLY_STAGGER = 90; // the next card starts this much later
 let opening = false;
-function openMode(id, from) {
+
+async function openMode(id, from) {
   if (opening) return;
   const go = () => {
     state.set({ m: id, s: state.get("s") || makeSeed() }, { push: true });
@@ -150,26 +155,54 @@ function openMode(id, from) {
 
   opening = true;
   markTab(id);
-  const info = START_CARDS.find((c) => c.id === id);
-  const start = from.getBoundingClientRect();
-  const end = stage.getBoundingClientRect();
-  const box = (r) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
-  const cover = h(
-    "div",
-    { class: `card mode-cover c${info.color}`, "aria-hidden": "true" },
-    h("span", { class: "card-label" }, info.front),
-    h("span", { class: "mode-cover-name" }, info.name)
-  );
-  document.body.append(cover);
-  if (from.classList.contains("start-card")) from.style.visibility = "hidden";
+  const source = from.getBoundingClientRect();
 
-  const grow = cover.animate([box(start), box(end)], { duration: 450, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" });
-  grow.finished.then(async () => {
-    await go();
-    const fade = cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: "ease-out", fill: "forwards" });
-    await fade.finished;
-    cover.remove();
-    opening = false;
+  // On the start screen, the other two cards fade away first.
+  const others = [...stage.querySelectorAll(".start-card, .start-hello")].filter((x) => x !== from);
+  if (others.length) {
+    await Promise.all(others.map((x) => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: "forwards" }).finished));
+  }
+
+  await go();
+  flyIn(source);
+  opening = false;
+}
+
+// The cards on the new page, in reading order.
+function modeCards() {
+  return [...stage.querySelectorAll(".word-card, .prompt-card, .board-group")].filter((card) => {
+    if (card.closest(".flow-side")) return false; // the small board beside Word Flow scrolls, so it stays put
+    const r = card.getBoundingClientRect();
+    return r.width > 0 && r.top < innerHeight; // skip hidden or off-screen cards
+  });
+}
+
+function flyIn(source) {
+  const sx = source.left + source.width / 2;
+  const sy = source.top + source.height / 2;
+  const cards = modeCards();
+  // Let the cards fly outside the stage while they move.
+  stage.style.overflow = "visible";
+  setTimeout(() => { stage.style.overflow = ""; }, FLY_TIME + FLY_STAGGER * cards.length);
+  cards.forEach((card, i) => {
+    const r = card.getBoundingClientRect();
+    // Start where the picked card (or tab) was, at its size, face down.
+    const dx = sx - (r.left + r.width / 2);
+    const dy = sy - (r.top + r.height / 2);
+    const scaleX = source.width / r.width;
+    const scaleY = source.height / r.height;
+    const delay = i * FLY_STAGGER;
+    card.classList.remove("deal");
+    card.style.setProperty("--fly-time", FLY_TIME + "ms");
+    card.style.setProperty("--fly-delay", delay + "ms");
+    card.classList.add("fly-in"); // shows the paper back for the first half
+    card.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY}) perspective(1200px) rotateY(180deg)` },
+        { transform: "translate(0, 0) scale(1, 1) perspective(1200px) rotateY(0deg)" },
+      ],
+      { duration: FLY_TIME, delay, easing: "cubic-bezier(0.3, 0, 0.2, 1)", fill: "backwards" }
+    ).finished.then(() => card.classList.remove("fly-in"));
   });
 }
 
@@ -250,7 +283,8 @@ window.addEventListener("popstate", () => {
   route();
 });
 
-// Keyboard: Space plays or pauses the beat, F is full screen, and Escape closes the panel.
+// Keyboard: Space plays or pauses the beat, the arrows skip 5 seconds back or ahead,
+// F is full screen, and Escape closes the panel.
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "Escape") return openPanel(false);
@@ -259,6 +293,9 @@ document.addEventListener("keydown", (e) => {
   if (e.key === " " && !document.getElementById("beatbar").hidden) {
     e.preventDefault();
     beat.toggle();
+  } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !document.getElementById("beatbar").hidden) {
+    e.preventDefault();
+    beat.seekBy(e.key === "ArrowLeft" ? -5 : 5);
   } else if (e.key.toLowerCase() === "f") {
     toggleFullscreen();
   }

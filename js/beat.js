@@ -163,6 +163,22 @@ export function restart() {
   notify("restart");
 }
 
+// Skip back or ahead in the beat (the left and right arrow keys: 5 seconds).
+export function seekBy(seconds) {
+  const target = Math.max(0, time() + seconds);
+  if (isClock()) {
+    clockAccum += target - time();
+  } else if (player && playerReady) {
+    player.seekTo(target, true);
+    lastReported = target;
+    lastReportedAt = performance.now();
+  } else {
+    return;
+  }
+  lastClickBeat = -1;
+  notify("seek");
+}
+
 function tapTempo() {
   const now = performance.now();
   if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
