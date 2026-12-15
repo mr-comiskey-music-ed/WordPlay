@@ -101,18 +101,16 @@ Lots of rhyming words on screen at once, which has worked well with past classes
 
 ## Look and feel: "Studio wall" (shared with CueCard)
 
-WordPlay and CueCard share one look, separate from the Lab apps. These are the creative, "play, not drill" apps. **The rule for every choice: naturalistic, not kitschy.** The materials and light look real; the type and buttons stay plain. CueCard's CLAUDE.md is the source of truth for this look; keep the two apps matching.
+WordPlay and CueCard share one look, voice, and set of patterns, written down in **`STUDIO-WALL.md`** at the top of this repo (an identical copy lives in CueCard). That file is the source of truth for colors, fonts, cards, motion, copy, and prompt framing.
 
-- **Projector first.** Huge text readable from the back of the room, few controls on screen, and settings tucked into a slide-out side panel. Chromebooks (1366 x 768) get the same view at a smaller size.
-- **The wall:** a fabric photo covers the whole page (`textures/fabric-dark.jpg` or `textures/fabric-light.jpg`, copied from CueCard; only the current theme's photo loads). No frames, trays, chalk dust, smudges, or marker ghosting.
-- **Two themes, with a toggle** named "Dark" and "Light" (saved in the browser as `wordplay-theme`; this isn't student data). Wall `#3a3e42` or `#c8c2b6`, text on the wall `#f3f1ea` or `#22262a`, and the main button `#f3f1ea` (dark) or `#22262a` (light).
-- **Cards everywhere:** natural paper (`#f3f0e8` with `textures/paper-grain.png`), text `#22262a`, and a solid color band across the top that holds the card's label. No ruled lines, no tilt, 2px corners, and a soft layered shadow with the light from the upper left. Cards deal in by flipping over from a plain paper back. Keep animations quick (under half a second) and turn them off for users who prefer reduced motion.
-- **Band colors** (the same as CueCard's): yellow `#dcb958`, red `#a94f45`, blue `#3a6c88`, and green `#527350`. Lyric Prompt categories: Starters yellow, Collisions red, Technique blue, and Story shapes green. Rhyme Board families: yellow, red, and blue. Battle sides: A yellow and B blue. In Word Flow, the band shows the current settings (or "Side A: your turn").
-- **Bottom links** (Share class link and Full screen) are plain text buttons on the wall. The beat player sits on the wall under the card. The settings panel and pop-up message are plain, flat surfaces.
-- **Fonts:** **Barlow** and **Barlow Condensed** only, self-hosted in `fonts/`. Barlow SemiBold or Bold for the words, prompts, and band labels; Barlow Condensed for the title, mode name, buttons, and small UI. No handwritten or typewriter fonts.
-- **Save as image** draws the same look (fabric, paper cards, and bands) on a 1920-wide canvas in `js/image.js`.
-- Avoid the generic "vibe-coded" look: no gradients, glowing buttons, or emoji used as UI decoration (emoji as visual prompts are fine).
+**Before any change to the look, UI copy, prompts, or shared features, check it against `STUDIO-WALL.md`.** If the change alters a shared rule, update `STUDIO-WALL.md` in both repos (CueCard and WordPlay) in the same session, and keep the two copies identical.
+
+WordPlay-only details:
+
 - **Start screen:** three cards (Word Flow, Lyric Prompt, and Rhyme Board) that flip to open each mode. The WordPlay title always goes back to the start screen.
+- **Bottom of the wall:** the beat player, then the Share link and Full screen links.
+- **Save as image** draws a 1920-wide picture in `js/image.js`.
+- Theme is saved in the browser as `wordplay-theme`.
 
 ## Conventions
 

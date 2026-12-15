@@ -1,11 +1,14 @@
-// "Save image": draws the prompt or Rhyme Board onto a canvas in the browser
+// "Save as image": draws the prompt or Rhyme Board onto a canvas in the browser
 // and downloads it as a PNG. Nothing is uploaded anywhere.
 // It copies the look of the screen: fabric wall, paper cards, and color bands
 // (the same way CueCard does it).
 
+import { toast } from "./ui.js";
+
 const W = 1920;
 const MARGIN = 72; // wall edge to card edge
 const PAD = 44; // card edge to text
+const TOP = 116; // room for the title and mode name across the top, like CueCard's picture
 const BAND = ["--band-1", "--band-2", "--band-3", "--band-5"]; // c0 to c3
 
 function colors() {
@@ -14,7 +17,7 @@ function colors() {
   const dark = document.documentElement.dataset.theme !== "light";
   return {
     dark,
-    wall: v("--wall"), text: v("--text"), paper: v("--paper"), ink: v("--ink"), soft: v("--ink-soft"),
+    wall: v("--wall"), text: v("--text"), deckText: v("--deck-text"), paper: v("--paper"), ink: v("--ink"), soft: v("--ink-soft"), faint: v("--ink-faint"),
     band: BAND.map(v), bandText: BAND.map((b) => v(b + "-text")),
     shadows: dark
       ? [[0, 1, 1, 0.36], [2, 4, 6, 0.29], [5, 14, 26, 0.29]]
@@ -43,6 +46,16 @@ async function loadLook(col) {
   return { fabric, grain };
 }
 
+// Same as loadLook, but says so if something didn't load
+async function loadLookOrSay(col) {
+  try {
+    return await loadLook(col);
+  } catch {
+    toast("Couldn't make the image. Try again.");
+    return null;
+  }
+}
+
 // Breaks text into lines that fit a width.
 function wrap(ctx, text, width) {
   const words = String(text).split(/\s+/);
@@ -59,18 +72,23 @@ function wrap(ctx, text, width) {
   return lines;
 }
 
-// The wall: fabric photo cropped to fill, and the WordPlay name at the bottom
-function wall(ctx, height, col, look) {
+// The wall: fabric photo cropped to fill, with the WordPlay title and the
+// mode name across the top (the same as CueCard's picture)
+function wall(ctx, height, col, look, modeName) {
   ctx.fillStyle = col.wall;
   ctx.fillRect(0, 0, W, height);
   const zoom = Math.max(W / look.fabric.width, height / look.fabric.height);
   const fw = look.fabric.width * zoom;
   const fh = look.fabric.height * zoom;
   ctx.drawImage(look.fabric, (W - fw) / 2, (height - fh) / 2, fw, fh);
-  ctx.fillStyle = col.text;
-  ctx.font = '700 34px "Barlow Condensed"';
   ctx.textBaseline = "alphabetic";
-  ctx.fillText("WordPlay", MARGIN, height - 30);
+  ctx.fillStyle = col.text;
+  ctx.font = '700 56px "Barlow Condensed"';
+  ctx.fillText("WordPlay", MARGIN, 78);
+  const modeX = MARGIN + ctx.measureText("WordPlay").width + 24;
+  ctx.fillStyle = col.deckText;
+  ctx.font = '600 36px "Barlow Condensed"';
+  ctx.fillText(modeName, modeX, 77);
 }
 
 // One paper card with its soft shadow and a colored band holding the label.
@@ -100,14 +118,14 @@ function paperCard(ctx, x, y, w, h, colorIndex, label, col, look) {
 }
 
 // Lays everything out twice: once to measure the height, once to draw.
-function paint(draw, col, look) {
+function paint(draw, col, look, modeName) {
   const measure = document.createElement("canvas").getContext("2d");
   const height = Math.max(1080, Math.ceil(draw(measure, false, 0) + MARGIN + 40));
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  wall(ctx, height, col, look);
+  wall(ctx, height, col, look, modeName);
   draw(ctx, true, height);
   return canvas;
 }
@@ -121,6 +139,7 @@ function download(canvas, name) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast("Image saved");
   }, "image/png");
 }
 
@@ -129,14 +148,15 @@ const font = (weight, size) => `${weight} ${size}px Barlow`;
 // card = { kicker, title, big, items: [{text, mark, blank, check}], tip, foot, color }
 export async function savePromptImage(card) {
   const col = colors();
-  const look = await loadLook(col);
+  const look = await loadLookOrSay(col);
+  if (!look) return;
   const canvas = paint((ctx, real, height) => {
     const x0 = MARGIN;
     const cardW = W - MARGIN * 2;
     const textW = cardW - PAD * 2;
     const left = x0 + PAD;
-    let y = MARGIN + 70 + 36;
-    if (real) y = paperCard(ctx, x0, MARGIN, cardW, height - MARGIN * 2 - 50, card.color || 0, card.kicker, col, look) + 36;
+    let y = TOP + 70 + 36;
+    if (real) y = paperCard(ctx, x0, TOP, cardW, height - TOP - MARGIN, card.color || 0, card.kicker, col, look) + 36;
     ctx.textBaseline = "top";
     ctx.fillStyle = col.ink;
 
@@ -186,14 +206,15 @@ export async function savePromptImage(card) {
     ctx.font = '600 32px "Barlow Condensed"';
     if (real) { ctx.fillStyle = col.soft; ctx.fillText(card.foot, left, y); }
     return y + 40 + PAD;
-  }, col, look);
+  }, col, look, "Lyric Prompt");
   download(canvas, "wordplay-prompt.png");
 }
 
 // groups = [{ label, color, words: [{ w, near }] }]
 export async function saveBoardImage(groups) {
   const col = colors();
-  const look = await loadLook(col);
+  const look = await loadLookOrSay(col);
+  if (!look) return;
   const gap = 48;
   const cardW = (W - MARGIN * 2 - (groups.length - 1) * gap) / groups.length;
   const size = groups.length === 1 ? 68 : groups.length === 2 ? 54 : 44;
@@ -223,11 +244,11 @@ export async function saveBoardImage(groups) {
     if (real) {
       groups.forEach((g, gi) => {
         const x0 = MARGIN + gi * (cardW + gap);
-        const top = paperCard(ctx, x0, MARGIN, cardW, cardH, g.color, `Rhymes with ${g.label}`, col, look) + 28;
+        const top = paperCard(ctx, x0, TOP, cardW, cardH, g.color, `Rhymes with ${g.label}`, col, look) + 28;
         ctx.textBaseline = "top";
         for (const { word, x, y } of placed[gi]) {
           ctx.font = word.near ? `italic ${font(600, size)}` : font(700, size);
-          ctx.fillStyle = word.near ? "#7a7f83" : col.ink;
+          ctx.fillStyle = word.near ? col.faint : col.ink;
           ctx.fillText(word.w, x0 + PAD + x, top + y);
         }
       });
@@ -235,10 +256,10 @@ export async function saveBoardImage(groups) {
         ctx.font = '600 32px "Barlow Condensed"';
         ctx.fillStyle = col.text;
         ctx.textBaseline = "top";
-        ctx.fillText("Slanted, lighter words are near rhymes.", MARGIN, MARGIN + cardH + 30);
+        ctx.fillText("Slanted, lighter words are near rhymes.", MARGIN, TOP + cardH + 30);
       }
     }
-    return MARGIN + cardH + 70;
-  }, col, look);
+    return TOP + cardH + 70;
+  }, col, look, "Rhyme Board");
   download(canvas, "wordplay-rhyme-board.png");
 }

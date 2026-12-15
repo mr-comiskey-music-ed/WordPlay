@@ -111,7 +111,7 @@ export function toast(message) {
   t.textContent = message;
   t.classList.add("show");
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove("show"), 1800);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 2200);
 }
 
 export async function copyText(text) {

@@ -9,6 +9,8 @@ import { lyricPromptMode } from "./lyricprompt.js";
 import { rhymeBoardMode } from "./rhymeboard.js";
 import { h, section, toast, copyText } from "./ui.js";
 
+const LINK_COPIED = "Link copied: everyone who opens it gets these words";
+
 const MODES = { flow: wordFlowMode, prompt: lyricPromptMode, board: rhymeBoardMode };
 
 const START_CARDS = [
@@ -59,16 +61,30 @@ function themeSection() {
   );
 }
 
+// Keyboard shortcuts: listed at the bottom of the settings panel, like CueCard's
+function keysSection() {
+  return section(
+    "Keyboard",
+    h("p", { class: "hint keys" },
+      h("kbd", {}, "Space"), " play or pause the beat   ",
+      h("kbd", {}, "F"), " full screen   ",
+      h("kbd", {}, "Esc"), " close settings")
+  );
+}
+
 linkBtn.addEventListener("click", async () => {
-  toast((await copyText(state.link())) ? "Class link copied." : "Couldn't copy.");
+  toast((await copyText(state.link())) ? LINK_COPIED : "Couldn't copy. Try again.");
 });
 
 // ------------------------------------------------------------------ full screen
 
-fsBtn.addEventListener("click", () => {
+function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.();
-});
+  else if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => toast("Full screen isn't available here."));
+  }
+}
+fsBtn.addEventListener("click", toggleFullscreen);
 document.addEventListener("fullscreenchange", () => {
   fsBtn.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
 });
@@ -90,7 +106,7 @@ function fillPanel() {
   const mode = MODES[state.get("m")];
   const scrollTop = panelBody.scrollTop;
   if (!mode || !bank) {
-    panelBody.replaceChildren(themeSection());
+    panelBody.replaceChildren(themeSection(), keysSection());
     return;
   }
   panelBody.replaceChildren(
@@ -100,10 +116,11 @@ function fillPanel() {
       h("p", { class: "hint" }, "Everyone who opens this link gets the same words and prompts. ",
         "Class code: ", h("strong", {}, ctx.seed)),
       h("div", { class: "btn-row" },
-        h("button", { class: "btn", onclick: async () => toast((await copyText(state.link())) ? "Class link copied." : "Couldn't copy.") }, "Copy class link"),
+        h("button", { class: "btn", onclick: async () => toast((await copyText(state.link())) ? LINK_COPIED : "Couldn't copy. Try again.") }, "Copy class link"),
         h("button", { class: "btn btn-quiet", onclick: () => { state.set({ s: makeSeed(), n: null, bk: null, bsh: null }); route(); } }, "New words for everyone"))
     ),
-    themeSection()
+    themeSection(),
+    keysSection()
   );
   panelBody.scrollTop = scrollTop;
 }
@@ -167,7 +184,7 @@ async function route() {
   }
   linkBtn.hidden = false;
   modeTitle.textContent = mode.title;
-  document.title = `${mode.title} | WordPlay`;
+  document.title = `WordPlay · ${mode.title}`;
   beat.showBeatBar(mode.usesBeat);
   cleanup = mode.render(stage, ctx) || null;
   if (panel.classList.contains("open")) fillPanel();
@@ -186,15 +203,17 @@ window.addEventListener("popstate", () => {
   route();
 });
 
-// Keyboard: Space plays or pauses the beat, Escape closes the panel.
+// Keyboard: Space plays or pauses the beat, F is full screen, and Escape closes the panel.
 document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Escape") return openPanel(false);
   const tag = e.target.tagName;
   if (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(tag)) return;
   if (e.key === " " && !document.getElementById("beatbar").hidden) {
     e.preventDefault();
     beat.toggle();
-  } else if (e.key === "Escape") {
-    openPanel(false);
+  } else if (e.key.toLowerCase() === "f") {
+    toggleFullscreen();
   }
 });
 

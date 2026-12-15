@@ -7,7 +7,7 @@
   <meta name="description" content="Freestyle words on the beat, lyric prompts, and rhyme boards for the classroom.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/barlow-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script>
     // Set the theme before the page draws, so it doesn't flash.
@@ -27,11 +27,11 @@
 
   <main id="stage" class="stage"></main>
 
-  <!-- The tray along the bottom of the board: the beat player and paper tags -->
-  <footer class="tray">
+  <!-- The bottom of the wall: the beat player and plain text links -->
+  <footer class="wall-bottom">
     <div id="beatbar" class="beatbar" hidden></div>
-    <nav class="tray-links">
-      <button id="link-btn" class="link-btn" type="button" hidden>Share class link</button>
+    <nav class="wall-links">
+      <button id="link-btn" class="link-btn" type="button" hidden>Share link</button>
       <button id="fs-btn" class="link-btn" type="button">Full screen</button>
     </nav>
   </footer>

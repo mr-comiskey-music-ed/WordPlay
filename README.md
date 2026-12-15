@@ -15,7 +15,7 @@ the same words and prompts.
   and a Rhyme Board alongside.
 - **Lyric Prompt**: 21 prompt types in four groups (Starters, Collisions, Technique, and
   Story shapes), 8, 12, or 16 bars, a writing timer, an optional beat, Copy prompt,
-  Save image, and a Rhyme Board alongside.
+  Save as image, and a Rhyme Board alongside.
 - **Rhyme Board**: a wall of rhymes, one to three color-coded families, near rhymes
   (shown lighter), Shuffle, New family, "Rhymes for" a typed word, and Save image.
 
@@ -33,7 +33,7 @@ Classroom. Everyone who opens it sees the same words, in the same order, on the 
 | Change starter lines, stems, templates, story ideas | `js/prompts-content.js` |
 | Change how a prompt type works | `js/prompt-types.js` |
 | Remove a word from the word bank | add it to `BLOCK` in `tools/build-wordbank.py`, then rebuild (below) |
-| Change colors or sizes | `css/style.css` (the wall, paper, and band colors are at the top, matched to CueCard) |
+| Change colors or sizes | `css/style.css` (the wall, paper, and band colors are at the top, matched to CueCard). Check `STUDIO-WALL.md` first and change CueCard to match |
 
 ### Beat timing
 
@@ -70,6 +70,7 @@ students are using the app.
 ## Files
 
 ```
+STUDIO-WALL.md           the look, voice, and patterns shared with CueCard
 index.html               the page
 css/style.css            all the styles ("Studio wall" look, Dark and Light themes)
 js/app.js                start screen, switching modes, settings panel, theme
@@ -81,7 +82,7 @@ js/rhymeboard.js         Rhyme Board
 js/beat.js               the beat player (YouTube, click track, tap tempo)
 js/beats-list.js         the built-in type beats
 js/words.js              word bank helpers (filters, rhymes, word order)
-js/image.js              Save image (PNG, made in the browser)
+js/image.js              Save as image (PNG, made in the browser)
 js/rng.js                seeded random numbers (same link = same words)
 js/state.js              settings in the page address
 js/ui.js                 small helpers for buttons and the panel
