@@ -49,7 +49,7 @@ A prompt on screen (projector or Chromebook) with an optional timer and beat. St
 
 - **Starters**
   - Starter line ("Finish this verse starting from: The bus was late again...")
-  - Sentence stems that begin each line (e.g., "I'm from...", "I hope...", "I'm thankful for...")
+  - Sentence stems that begin each line (e.g., "I hope...", "I'm thankful for...", "If I could fly...")
   - End words: 8 given line-ending words in rhyming pairs (e.g., shelf/self, pen/again), generated from the word bank's rhyme families
   - Acrostic: a random 5+ letter word written down the page, one letter per line
   - Fill-in templates with blanks (Mad Libs style, e.g., "____ is what we eat / ____ is where we're from")
