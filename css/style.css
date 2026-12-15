@@ -413,6 +413,8 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .bb-bpm { width: 4.5rem; }
 .bb-link { width: 18rem; }
 .bb-credit { font-family: "Barlow Condensed", sans-serif; font-weight: 500; font-size: 1rem; color: var(--deck-text); max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bb-hint { font-family: "Barlow Condensed", sans-serif; font-weight: 500; font-size: 1rem; color: var(--deck-text); max-width: 22rem; }
+.bb-hint:empty { display: none; }
 .bb-dots { display: flex; gap: 6px; }
 .bb-dots i { width: 0.85rem; height: 0.85rem; border-radius: 50%; border: 2px solid var(--line); }
 .bb-dots i.on { background: var(--text); border-color: var(--text); }

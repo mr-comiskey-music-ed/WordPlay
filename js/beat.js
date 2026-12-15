@@ -6,6 +6,7 @@
 
 import { state } from "./state.js";
 import { BEATS } from "./beats-list.js";
+import { bpmFromTitle, askForTabAudio, listenForBpm } from "./tempo.js";
 
 const listeners = new Set();
 let bar = null; // the beat bar element at the bottom of the screen
@@ -28,6 +29,8 @@ let lastClickBeat = -1;
 
 let playing = false;
 let taps = [];
+let titleCheckedFor = ""; // the video whose title we already searched for a BPM
+let listening = null; // set while the Listen button is listening
 
 // ------------------------------------------------------------------ settings
 
@@ -214,6 +217,74 @@ function flash(button) {
   setTimeout(() => button.classList.remove("flash"), 200);
 }
 
+// A short note next to the BPM box ("Found 140 BPM in the title...").
+function hint(text) {
+  if (el.hint) el.hint.textContent = text;
+}
+
+function setBpm(n) {
+  state.set({ bpm: n });
+  el.bpm.value = bpm();
+  notify("tempo");
+}
+
+// ------------------------------------------------------------------ finding the BPM
+
+// 1. When a pasted video loads, look for "140 BPM" in its title.
+function checkTitleForBpm(data) {
+  if (choice() !== "yt" || !data.title) return;
+  if (data.video_id && data.video_id !== loadedId) return;
+  if (titleCheckedFor === loadedId) return;
+  titleCheckedFor = loadedId;
+  if (state.has("bpm")) return; // the link or the teacher already set it
+  const found = bpmFromTitle(data.title);
+  if (found) {
+    setBpm(found);
+    hint(`Found ${found} BPM in the title. Now tap on the 1.`);
+  } else {
+    hint("No BPM in the title. Press Listen or Tap tempo, then tap on the 1.");
+  }
+}
+
+// 2. The Listen button: Chrome shares this tab's sound for 10 seconds, and
+//    we listen for the drums. Chrome asks "Share this tab?" each time.
+async function listen() {
+  if (listening) {
+    listening.abort(); // pressing it again stops early
+    return;
+  }
+  if (!playing) play(); // the beat has to be playing to hear it
+  let stream;
+  try {
+    stream = await askForTabAudio();
+  } catch {
+    hint("Listening didn't start. Press Listen and choose Allow, or use Tap tempo.");
+    return;
+  }
+  stream.getVideoTracks().forEach((t) => t.stop()); // we only want the sound
+  if (!stream.getAudioTracks().length) {
+    stream.getTracks().forEach((t) => t.stop());
+    hint('Chrome didn\'t share the sound. Press Listen again and leave "Also share tab audio" on.');
+    return;
+  }
+  listening = new AbortController();
+  const signal = listening.signal;
+  hint("Listening to the beat...");
+  const found = await listenForBpm(stream, 10, (left) => (el.listen.textContent = `Listening ${left}`), signal);
+  stream.getTracks().forEach((t) => t.stop());
+  listening = null;
+  el.listen.textContent = "Listen";
+  if (signal.aborted) {
+    hint("");
+  } else if (found) {
+    setBpm(found);
+    const other = found < 100 ? `or ${found * 2} if it feels faster` : `or ${Math.round(found / 2)} if it feels slower`;
+    hint(`Heard about ${found} BPM (${other}). Now tap on the 1.`);
+  } else {
+    hint("Couldn't hear a steady beat. Try again once the drums come in, or use Tap tempo.");
+  }
+}
+
 // ------------------------------------------------------------------ YouTube
 
 function loadYouTubeApi() {
@@ -279,6 +350,7 @@ function showTitle() {
   const data = player.getVideoData();
   if (data && data.title) {
     el.credit.textContent = data.title + (data.author ? " | " + data.author : "");
+    checkTitleForBpm(data);
   }
 }
 
@@ -317,6 +389,7 @@ function syncControls() {
   el.link.value = c === "yt" ? state.get("yt", "") : "";
   el.bpm.value = bpm();
   el.one.hidden = isClock();
+  el.listen.hidden = isClock() || !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
   el.videoBox.hidden = isClock();
   const b = listBeat();
   if (b) el.credit.textContent = `${b.title} | ${b.producer}`;
@@ -330,6 +403,7 @@ function changeBeat(c) {
   clockAccum = 0;
   // A new beat starts with its own tempo and downbeat.
   state.set({ beat: c === "0" ? null : c, bpm: null, off: null });
+  hint("");
   syncControls();
   if (!isClock() && videoId()) loadVideo();
   notify("beat");
@@ -359,8 +433,10 @@ export function setupBeatBar(container) {
     </div>
     <div class="bb-group">
       <label class="bb-label">BPM <input class="bb-bpm" type="number" min="50" max="200" step="1"></label>
+      <button class="btn btn-quiet bb-listen" title="Chrome shares this tab's sound for 10 seconds to find the BPM">Listen</button>
       <button class="btn btn-quiet bb-tap">Tap tempo</button>
       <button class="btn btn-quiet bb-one" title="Tap right on a downbeat to line the words up">Tap on the 1</button>
+      <span class="bb-hint" aria-live="polite"></span>
     </div>
     <div class="bb-group bb-count" aria-hidden="true">
       <span class="bb-dots"><i></i><i></i><i></i><i></i></span>
@@ -373,7 +449,7 @@ export function setupBeatBar(container) {
   el = {
     play: q(".bb-play"), restart: q(".bb-restart"), select: q(".bb-select"),
     link: q(".bb-link"), credit: q(".bb-credit"), bpm: q(".bb-bpm"),
-    tap: q(".bb-tap"), one: q(".bb-one"), dots: [...bar.querySelectorAll(".bb-dots i")],
+    tap: q(".bb-tap"), one: q(".bb-one"), listen: q(".bb-listen"), hint: q(".bb-hint"), dots: [...bar.querySelectorAll(".bb-dots i")],
     barnum: q(".bb-barnum"), video: q(".bb-video"), videoBox: q(".bb-videobox"),
   };
 
@@ -390,7 +466,10 @@ export function setupBeatBar(container) {
       return;
     }
     pause();
-    state.set({ beat: "yt", yt: id, off: null });
+    // A new video starts with no tempo, so its title can supply one.
+    state.set({ beat: "yt", yt: id, bpm: null, off: null });
+    titleCheckedFor = "";
+    hint("");
     syncControls();
     loadVideo();
     notify("beat");
@@ -399,9 +478,11 @@ export function setupBeatBar(container) {
     const v = Math.round(Number(el.bpm.value));
     if (v >= 50 && v <= 200) state.set({ bpm: v });
     el.bpm.value = bpm();
+    hint("");
     notify("tempo");
   });
   el.tap.addEventListener("click", tapTempo);
+  el.listen.addEventListener("click", listen);
   el.one.addEventListener("click", tapOne);
 
   syncControls();

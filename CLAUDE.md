@@ -90,6 +90,7 @@ Lots of rhyming words on screen at once, which has worked well with past classes
 - **Built-in type beats:** a curated list (Mr. Comiskey supplies titles and links). Each entry has title, producer credit, YouTube ID, BPM, and an offset for where the 1 lands. Use placeholders until the real list arrives.
 - **Bring your own beat:** paste any YouTube link, then type the BPM or use **tap tempo**, plus "tap on the 1" to set the downbeat.
 - Use the YouTube IFrame API; read the player's current time to keep words lined up with the bar.
+- **Finding the BPM of a pasted video** (`js/tempo.js`): first the video title is checked for a BPM ("140 BPM"). If there isn't one, **Listen** asks Chrome to share the tab's sound for 10 seconds and guesses the BPM from the drums (Chrome asks "Share this tab?" every time; that can't be turned off). Tap tempo and the BPM box still work. The 1 is always set by hand with "Tap on the 1," since guessing the downbeat is unreliable. The video description isn't checked: that needs a YouTube Data API key.
 - YouTube access on student Chromebooks has been confirmed as fine.
 
 ## Word bank
