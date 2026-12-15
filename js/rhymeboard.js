@@ -22,7 +22,7 @@ export function boardSettings() {
     syls: state.list("bsyl"),
     near: state.bool("near", false),
     fams: state.list("bfam"),
-    k: state.num("bk", 0), // bumps up for "New family"
+    k: state.num("bk", 0), // bumps up for "New rhyme family"
     shuffle: state.num("bsh", 0), // bumps up for "Shuffle"
   };
 }
@@ -87,7 +87,7 @@ export function boardElement(groups, { compact = false } = {}) {
   );
 }
 
-// The toolbar: find a word's rhymes, shuffle, new family.
+// The toolbar: find a word's rhymes, shuffle, new rhyme family.
 function toolbar(ctx, compact) {
   const input = h("input", {
     type: "text", placeholder: "Type a word", "aria-label": "Find rhymes for a word",
@@ -120,12 +120,34 @@ function toolbar(ctx, compact) {
     h("button", {
       class: "btn",
       onclick: () => { state.set({ bk: boardSettings().k + 1, bfam: null }); ctx.rerender(); },
-    }, compact ? "New family" : boardSettings().count > 1 ? "New families" : "New family"),
+    }, !compact && boardSettings().count > 1 ? "New rhyme families" : "New rhyme family"),
     compact ? null : h("button", {
       class: "btn btn-quiet",
       onclick: () => saveBoardImage(boardData(ctx.bank, ctx.seed, boardSettings())),
     }, "Save image")
   );
+}
+
+// Finds the biggest word size where every rhyme family fits inside the board,
+// without scrolling and without any word running off the side of its card.
+const MIN_SIZE = 16; // pixels: never smaller than this (a phone may scroll)
+const MAX_SIZE = 150; // pixels: never bigger than this (on a huge screen)
+
+function fitBoard(board) {
+  const groups = [...board.querySelectorAll(".board-group")];
+  const fits = () =>
+    board.scrollHeight <= board.clientHeight + 1 &&
+    groups.every((g) => g.scrollWidth <= g.clientWidth + 1);
+  // Try sizes halfway between "too big" and "fits" until they're close.
+  let low = MIN_SIZE;
+  let high = MAX_SIZE;
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2);
+    board.style.setProperty("--word-size", mid + "px");
+    if (fits()) low = mid;
+    else high = mid;
+  }
+  board.style.setProperty("--word-size", low + "px");
 }
 
 // Used by Lyric Prompt to show a board alongside the prompt.
@@ -140,7 +162,17 @@ export const rhymeBoardMode = {
   usesBeat: false,
   render(stage, ctx) {
     const groups = boardData(ctx.bank, ctx.seed, boardSettings());
-    stage.replaceChildren(h("div", { class: "board-mode" }, toolbar(ctx, false), boardElement(groups)));
+    const board = boardElement(groups);
+    stage.replaceChildren(h("div", { class: "board-mode" }, toolbar(ctx, false), board));
+
+    // Make the words as big as they can be while still fitting on the screen.
+    // Refit when the window changes size or the fonts finish loading.
+    const refit = () => fitBoard(board);
+    refit();
+    document.fonts?.ready.then(refit);
+    const watcher = new ResizeObserver(refit);
+    watcher.observe(stage);
+    return () => watcher.disconnect();
   },
   panel(ctx) {
     return boardPanel(ctx);

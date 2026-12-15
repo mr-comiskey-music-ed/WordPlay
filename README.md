@@ -17,7 +17,7 @@ the same words and prompts.
   Story shapes), 8, 12, or 16 bars, a writing timer, an optional beat, Copy prompt,
   Save image, and a Rhyme Board alongside.
 - **Rhyme Board**: a wall of rhymes, one to three color-coded families, near rhymes
-  (shown lighter), Shuffle, New family, "Rhymes for" a typed word, and Save image.
+  (shown lighter), Shuffle, New rhyme family, "Rhymes for" a typed word, and Save image.
 
 ## Sharing a link with the class
 

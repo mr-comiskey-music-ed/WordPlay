@@ -20,7 +20,7 @@ const START_CARDS = [
 const stage = document.getElementById("stage");
 const panel = document.getElementById("panel");
 const panelBody = document.getElementById("panel-body");
-const modeTitle = document.getElementById("mode-title");
+const modeTabs = [...document.querySelectorAll(".mode-tab")];
 const panelBtn = document.getElementById("panel-btn");
 const linkBtn = document.getElementById("link-btn");
 const scrim = document.getElementById("scrim");
@@ -108,10 +108,67 @@ function fillPanel() {
   panelBody.scrollTop = scrollTop;
 }
 
+// ------------------------------------------------------------------ opening a mode
+
+// Lights up the tab for the mode you're in (or none on the start screen).
+function markTab(id) {
+  for (const tab of modeTabs) {
+    const on = tab.dataset.mode === id;
+    tab.classList.toggle("active", on);
+    if (on) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  }
+}
+
+// Opens a mode. The card (or tab) you picked grows into a paper card that
+// fills the space under the tabs, then fades away to show the mode.
+let opening = false;
+function openMode(id, from) {
+  if (opening) return;
+  const go = () => {
+    state.set({ m: id, s: state.get("s") || makeSeed() }, { push: true });
+    return route();
+  };
+  if (reduceMotion || !from) return go();
+
+  opening = true;
+  markTab(id);
+  const info = START_CARDS.find((c) => c.id === id);
+  const start = from.getBoundingClientRect();
+  const end = stage.getBoundingClientRect();
+  const box = (r) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  const cover = h(
+    "div",
+    { class: `card mode-cover c${info.color}`, "aria-hidden": "true" },
+    h("span", { class: "card-label" }, info.front),
+    h("span", { class: "mode-cover-name" }, info.name)
+  );
+  document.body.append(cover);
+  if (from.classList.contains("start-card")) from.style.visibility = "hidden";
+
+  const grow = cover.animate([box(start), box(end)], { duration: 450, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" });
+  grow.finished.then(async () => {
+    await go();
+    const fade = cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: "ease-out", fill: "forwards" });
+    await fade.finished;
+    cover.remove();
+    opening = false;
+  });
+}
+
+for (const tab of modeTabs) {
+  tab.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (state.get("m") === tab.dataset.mode) return; // already here
+    openMode(tab.dataset.mode, tab);
+  });
+}
+
 // ------------------------------------------------------------------ start screen
 
 function renderStart() {
-  modeTitle.textContent = "";
+  markTab(null);
+  document.title = "WordPlay";
   linkBtn.hidden = true;
   beat.showBeatBar(false);
   stage.replaceChildren(
@@ -127,16 +184,7 @@ function renderStart() {
             "button",
             {
               class: `card start-card c${c.color}`,
-              onclick: (e) => {
-                const card = e.currentTarget;
-                const go = () => {
-                  state.set({ m: c.id, s: state.get("s") || makeSeed() }, { push: true });
-                  route();
-                };
-                if (reduceMotion) return go();
-                card.classList.add("flipped");
-                setTimeout(go, 400);
-              },
+              onclick: (e) => openMode(c.id, e.currentTarget),
             },
             h("span", { class: "card-label" }, c.front),
             h("span", { class: "start-name" }, c.name),
@@ -166,7 +214,7 @@ async function route() {
     }
   }
   linkBtn.hidden = false;
-  modeTitle.textContent = mode.title;
+  markTab(mode.id);
   document.title = `${mode.title} | WordPlay`;
   beat.showBeatBar(mode.usesBeat);
   cleanup = mode.render(stage, ctx) || null;
@@ -176,7 +224,6 @@ async function route() {
 homeBtn.addEventListener("click", (e) => {
   e.preventDefault();
   state.set({ m: null }, { push: true });
-  document.title = "WordPlay";
   route();
 });
 
