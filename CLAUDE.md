@@ -112,7 +112,9 @@ WordPlay and CueCard share one look, separate from the Lab apps. These are the c
 - **Fonts:** **Barlow** and **Barlow Condensed** only, self-hosted in `fonts/`. Barlow SemiBold or Bold for the words, prompts, and band labels; Barlow Condensed for the title, mode name, buttons, and small UI. No handwritten or typewriter fonts.
 - **Save as image** draws the same look (fabric, paper cards, and bands) on a 1920-wide canvas in `js/image.js`.
 - Avoid the generic "vibe-coded" look: no gradients, glowing buttons, or emoji used as UI decoration (emoji as visual prompts are fine).
-- **Start screen:** three cards (Word Flow, Lyric Prompt, and Rhyme Board) that flip to open each mode. The WordPlay title always goes back to the start screen.
+- **Start screen:** three cards (Word Flow, Lyric Prompt, and Rhyme Board). Picking one grows it into a paper card that fills the space under the tabs, then fades to show the mode. The WordPlay title always goes back to the start screen.
+- **Mode tabs:** three tabs centered at the top, in each mode's band color (Word Flow yellow, Lyric Prompt red, and Rhyme Board blue). The current mode's tab is in full color and underlined; the others are gray until you point at them.
+- **Rhyme Board size:** the words are sized to fill the screen without scrolling (`fitBoard` in `js/rhymeboard.js`).
 
 ## Conventions
 

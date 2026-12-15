@@ -142,10 +142,11 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .link-btn:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 
 /* ---------- Top bar ---------- */
+/* Title on the left, the three mode tabs in the middle, settings on the right */
 .topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
   gap: 8px clamp(10px, 1.17vw, 24px);
   padding: clamp(10px, 1.02vw, 22px) clamp(16px, 3.22vw, 64px) 0;
 }
@@ -157,14 +158,47 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
   color: var(--text);
   text-decoration: none;
 }
-.mode-title {
+.home { justify-self: start; }
+.top-actions { justify-self: end; display: flex; gap: 10px; }
+
+/* ---------- Mode tabs ---------- */
+/* Each tab is a strip of its mode's band color (Word Flow yellow, Lyric Prompt
+   red, Rhyme Board blue). The mode you're in is in full color, sits a little
+   lower, and has a paper-colored line under it. The others are gray until you
+   point at them. */
+.mode-tabs { display: flex; gap: clamp(6px, 0.7vw, 14px); }
+.mode-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.25em clamp(14px, 1.4vw, 30px);
+  border-radius: 2px;
+  background: var(--band);
+  color: var(--band-text);
   font-family: "Barlow Condensed", sans-serif;
   font-weight: 600;
-  font-size: clamp(1.15rem, 1.76vw, 2.3rem);
-  color: var(--muted);
+  font-size: clamp(1.1rem, 1.6vw, 2.1rem);
+  line-height: 1.1;
   white-space: nowrap;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  filter: grayscale(1);
+  opacity: 0.55;
+  transition: filter 0.15s, opacity 0.15s, translate 0.15s;
 }
-.top-actions { margin-left: auto; align-self: center; display: flex; gap: 10px; }
+.mode-tab.c0 { --band: var(--band-1); --band-text: var(--band-1-text); }
+.mode-tab.c1 { --band: var(--band-2); --band-text: var(--band-2-text); }
+.mode-tab.c2 { --band: var(--band-3); --band-text: var(--band-3-text); }
+.mode-tab:hover, .mode-tab:focus-visible { filter: none; opacity: 1; }
+.mode-tab.active {
+  filter: none;
+  opacity: 1;
+  font-weight: 700;
+  translate: 0 3px;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.25em;
+}
 
 .stage { padding: clamp(12px, 1.32vw, 26px) clamp(16px, 3.22vw, 64px); min-height: 0; overflow: auto; }
 .loading { display: grid; place-items: center; height: 100%; font-family: "Barlow Condensed", sans-serif; font-size: 2rem; }
@@ -249,13 +283,17 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .start-card:hover { translate: 0 -3px; }
 .start-name { font-weight: 700; font-size: clamp(2rem, 3.4vw, 3.6rem); line-height: 1; margin-top: auto; }
 .start-back { font-weight: 600; font-size: clamp(1rem, 1.4vw, 1.5rem); color: var(--ink-soft); }
-/* Picking a card turns it over to its back */
-.start-card.flipped { animation: flip-away 380ms ease-in both; }
-.start-card.flipped::before { animation: show-back-late 380ms linear both; }
-@keyframes flip-away { to { transform: perspective(1200px) rotateY(180deg); } }
-@keyframes show-back-late {
-  0%, 49% { opacity: 0; }
-  50%, 100% { opacity: 1; transform: scaleX(-1); }
+/* Picking a mode: the card (or tab) grows into this paper card, which
+   fills the space under the tabs and then fades to show the mode.
+   app.js moves and sizes it. */
+.mode-cover { position: fixed; z-index: 20; overflow: hidden; margin: 0; }
+.mode-cover .card-label { white-space: nowrap; }
+.mode-cover-name {
+  margin: auto;
+  font-weight: 700;
+  font-size: clamp(2rem, 6vw, 7rem);
+  line-height: 1;
+  white-space: nowrap;
 }
 
 /* ---------- Word Flow ---------- */
@@ -329,7 +367,10 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .prompt-side { min-width: 0; }
 
 /* ---------- Rhyme Board ---------- */
-.board-mode { display: flex; flex-direction: column; gap: clamp(14px, 1.5vw, 28px); }
+/* The board fills the space under the toolbar. rhymeboard.js picks the
+   biggest word size (--word-size) that still fits on the screen. */
+.board-mode { display: flex; flex-direction: column; gap: clamp(14px, 1.5vw, 28px); height: 100%; }
+.board-mode .board { flex: 1 1 0; min-height: 0; }
 .board-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .board-find { display: flex; gap: 0.4rem; align-items: center; margin-right: auto; }
 .board-find label { font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: clamp(1.05rem, 1.4vw, 1.8rem); display: flex; gap: 0.5rem; align-items: center; }
@@ -338,15 +379,15 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
   background: var(--paper); color: var(--ink); font-weight: 600; font-family: "Barlow", sans-serif;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
 }
-.board { display: grid; gap: clamp(16px, 2.05vw, 40px); align-items: start; }
+.board { display: grid; gap: clamp(16px, 2.05vw, 40px); align-items: start; align-content: start; }
 .board-2 { grid-template-columns: 1fr 1fr; }
 .board-3 { grid-template-columns: 1fr 1fr 1fr; }
 .board-label strong { font-weight: 700; }
 .board-words { display: flex; flex-wrap: wrap; gap: 0.15em 0.75em; list-style: none; margin: 0.6em 0 0; padding: 0; }
 .board-words li { font-weight: 700; line-height: 1.2; }
-.board-1 .board-words { font-size: clamp(2rem, 4.4vw, 4.4rem); }
-.board-2 .board-words { font-size: clamp(1.6rem, 3vw, 3rem); }
-.board-3 .board-words { font-size: clamp(1.3rem, 2.3vw, 2.4rem); }
+.board-1 .board-words { font-size: var(--word-size, clamp(2rem, 4.4vw, 4.4rem)); }
+.board-2 .board-words { font-size: var(--word-size, clamp(1.6rem, 3vw, 3rem)); }
+.board-3 .board-words { font-size: var(--word-size, clamp(1.3rem, 2.3vw, 2.4rem)); }
 /* Near (slant) rhymes: lighter and slanted */
 .board-words li.near { color: #7a7f83; font-weight: 600; font-style: italic; }
 .board.compact { grid-template-columns: 1fr; gap: 1.2rem; }
@@ -459,7 +500,10 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 }
 @media (max-width: 700px) {
   body { overflow-x: hidden; background-attachment: fixed; }
-  .mode-title, #fs-btn { display: none; }
+  #fs-btn { display: none; }
+  .topbar { grid-template-columns: 1fr auto; }
+  .mode-tabs { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
+  .mode-tab { font-size: 1rem; padding: 0.25em 10px; }
   .topbar { padding: 8px 12px 0; }
   .stage { padding: 10px 12px; }
   .btn-big { font-size: 1.15rem; }
