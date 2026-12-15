@@ -106,6 +106,15 @@ them their theirs who whom whose which what when where why how all any some each
 every both either neither one two three four five six seven eight nine ten
 mr mrs ms dr st etc ok okay oh uh um yeah hey hi hello ha haha lol
 matt kat cole mike bob joe jim tim tom ron sam ben dan ted ken ann kate jan
+sic yea
+""".split())
+
+# British spellings, when the American spelling is also in the bank
+# (so the Rhyme Board doesn't show "modeling" and "modelling" side by side).
+BRITISH = set("""
+apologise armour behaviour catalogue centre colour colours defence favour
+favourite harbour honour honourable humour labour licence metre modelling
+neighbour neighbourhood organisation realise recognise theatre travelling
 """.split())
 
 # Theme packs: hand-picked, school-friendly words. Words that the pronouncing
@@ -273,7 +282,7 @@ def main():
         seen.add(w)
         if not re.fullmatch(r"[a-z]{3,14}", w):
             continue
-        if w in BORING or not is_school_safe(w, profane):
+        if w in BORING or w in BRITISH or not is_school_safe(w, profane):
             continue
         pron = pick_pron(w)
         if not pron:

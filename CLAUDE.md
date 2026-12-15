@@ -113,7 +113,10 @@ WordPlay-only details:
 - **Word Flow words** always stay on one line; `fitWord` in `js/wordflow.js` shrinks a word that's too wide for the card.
 - **Beat keys:** left and right arrows skip the beat 5 seconds back or ahead (`seekBy` in `js/beat.js`). Play/Pause buttons have a fixed width so the bar doesn't shift.
 - **Rhyme Board size:** the words are sized to fill the screen without scrolling (`fitBoard` in `js/rhymeboard.js`).
-- **Bottom of the wall:** the beat player, then the Share link and Full screen links.
+- **Lyric Prompt size:** the prompt is sized to fill its card without scrolling (`fitPrompt` in `js/lyricprompt.js`), so the buttons under it always show.
+- **Bottom of the wall:** the beat player, then the Share link, Save as image (Lyric Prompt and Rhyme Board), and Full screen links.
+- **Beat player:** Play (outlined), Restart, the beat menu, and the bar count. BPM, Listen, Tap tempo, and Tap on the 1 sit behind a "Beat timing" button (they open on their own for a pasted YouTube link). Placeholder credits ("Producer TBD") aren't shown.
+- **New words for everyone** (in Settings) keeps the old link in the browser history and offers Undo.
 - **Save as image** draws a 1920-wide picture in `js/image.js`.
 - Theme is saved in the browser as `wordplay-theme`.
 
