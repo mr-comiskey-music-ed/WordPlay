@@ -124,7 +124,7 @@ function toolbar(ctx, compact) {
     compact ? null : h("button", {
       class: "btn btn-quiet",
       onclick: () => saveBoardImage(boardData(ctx.bank, ctx.seed, boardSettings())),
-    }, "Save image")
+    }, "Save as image")
   );
 }
 

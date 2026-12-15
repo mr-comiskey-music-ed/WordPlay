@@ -110,7 +110,7 @@ export const wordFlowMode = {
       const lane = Object.values(lanes).find((l) => l.root.classList.contains("active")) || lanes.a;
       const words = lifeline(ctx.bank, current, ctx.seed);
       lane.life.replaceChildren(...words.map((w) => h("li", {}, w)));
-      if (!words.length) lane.life.replaceChildren(h("li", {}, "No rhymes in the bank. Make one up!"));
+      if (!words.length) lane.life.replaceChildren(h("li", {}, "No rhymes in the bank. Make one up."));
     });
     function resetRound() {
       round.elapsed = 0;
@@ -174,7 +174,7 @@ export const wordFlowMode = {
 
       if (round.done) {
         for (const id of Object.keys(lanes)) {
-          show(id, "done", (l) => showMessage(l, "", "Time!", "Nice work. Press Go again for another round."));
+          show(id, "done", (l) => showMessage(l, "", "Time's up", "Press Go again for another round."));
           lanes[id].root.classList.remove("active", "waiting");
         }
         current = null;

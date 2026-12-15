@@ -110,8 +110,8 @@ export const lyricPromptMode = {
       { class: "prompt-actions" },
       h("button", { class: "btn btn-play btn-big", onclick: () => { state.set({ n: s.n + 1 }); timer.left = s.timer; timer.running = false; ctx.rerender(); } }, "New prompt"),
       s.n > 0 ? h("button", { class: "btn btn-quiet", onclick: () => { state.set({ n: s.n - 1 || null }); ctx.rerender(); } }, "Back") : null,
-      h("button", { class: "btn", onclick: async () => toast((await copyText(cardText(card))) ? "Prompt copied. Paste it into Classroom or a doc." : "Couldn't copy. Try again.") }, "Copy prompt"),
-      h("button", { class: "btn", onclick: () => savePromptImage(card) }, "Save image"),
+      h("button", { class: "btn", onclick: async () => toast((await copyText(cardText(card))) ? "Prompt copied: paste it into Classroom or a doc" : "Couldn't copy. Try again.") }, "Copy prompt"),
+      h("button", { class: "btn", onclick: () => savePromptImage(card) }, "Save as image"),
       h("button", { class: "btn btn-quiet", "aria-pressed": s.board ? "true" : "false", onclick: () => { state.set({ board: s.board ? null : true }); ctx.rerender(); } },
         s.board ? "Hide Rhyme Board" : "Rhyme Board"),
       timerBox
@@ -134,12 +134,12 @@ export const lyricPromptMode = {
         timer.left = Math.max(0, timer.left - (now - timer.last) / 1000);
         if (timer.left === 0) {
           timer.running = false;
-          toast("Time! Pens down.");
+          toast("Time's up");
           if (beat.isPlaying()) beat.pause();
         }
       }
       timer.last = now;
-      timerText.textContent = timer.left > 0 ? fmt(timer.left) : "Time!";
+      timerText.textContent = timer.left > 0 ? fmt(timer.left) : "Time's up";
       timerText.classList.toggle("low", timer.left <= 10);
       const label = timer.running ? "Pause" : timer.left < s.timer && timer.left > 0 ? "Resume" : "Start timer";
       if (timerBtn.textContent !== label) timerBtn.textContent = label;
