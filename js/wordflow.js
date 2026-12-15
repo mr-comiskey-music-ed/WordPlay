@@ -39,7 +39,7 @@ const fmt = (sec) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-function laneEl(label) {
+function laneEl(label, color = "c0") {
   const parts = {
     kicker: h("div", { class: "card-kicker" }),
     fill: h("div", { class: "fill-line" }),
@@ -47,7 +47,7 @@ function laneEl(label) {
     next: h("div", { class: "flow-next" }),
     life: h("ul", { class: "lifeline-list", "aria-live": "polite" }),
   };
-  parts.card = h("div", { class: "word-card" }, parts.kicker, parts.fill, parts.word, parts.next, parts.life);
+  parts.card = h("div", { class: `card word-card ${color}` }, parts.kicker, parts.fill, parts.word, parts.next, parts.life);
   parts.root = h(
     "section",
     { class: "lane" },
@@ -68,7 +68,7 @@ export const wordFlowMode = {
       a: makeSequence(ctx.bank, s, ctx.seed, "a"),
       b: makeSequence(ctx.bank, s, ctx.seed, "b"),
     };
-    const lanes = s.battle ? { a: laneEl("Side A"), b: laneEl("Side B") } : { a: laneEl("") };
+    const lanes = s.battle ? { a: laneEl("Side A", "c0"), b: laneEl("Side B", "c2") } : { a: laneEl("") };
 
     // Info chips across the top
     const chips = [

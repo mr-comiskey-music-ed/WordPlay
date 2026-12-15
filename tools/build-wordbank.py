@@ -105,6 +105,7 @@ might must i me my mine you your yours he him his she her hers we us our ours th
 them their theirs who whom whose which what when where why how all any some each
 every both either neither one two three four five six seven eight nine ten
 mr mrs ms dr st etc ok okay oh uh um yeah hey hi hello ha haha lol
+matt kat cole mike bob joe jim tim tom ron sam ben dan ted ken ann kate jan
 """.split())
 
 # Theme packs: hand-picked, school-friendly words. Words that the pronouncing
@@ -208,7 +209,9 @@ def pick_pron(word):
 
 
 def rhyme_key(pron):
-    return pronouncing.rhyming_part(pron)
+    # Treat main stress (1) and secondary stress (2) the same, so "year" and
+    # "hemisphere" land in the same rhyme family.
+    return pronouncing.rhyming_part(pron).replace("2", "1")
 
 
 # Near (slant) rhyme rule: same vowels, and consonants that only need to be

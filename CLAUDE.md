@@ -106,12 +106,14 @@ WordPlay and CueCard share one look, separate from the Lab apps. These are the c
 - **Projector first.** Huge text readable from the back of the room, few controls on screen, and settings tucked into a slide-out side panel. Chromebooks get the same view at a smaller size.
 - **Cards everywhere.** Prompts, words, and constraints sit on cards that flip or deal in. Keep animations quick (under half a second) and turn them off for users who prefer reduced motion.
 - **Two themes, with a toggle** (remember the choice in the browser; this isn't student data):
-  - **Dark = chalkboard:** deep green-black background, a faint chalk-dust texture, and off-white "chalk" text.
-  - **Light = whiteboard/notebook:** white or warm paper background, faint ruled lines, and dark "marker" text.
-- **Color-coding uses chalk colors in dark mode** (yellow, pink, light blue) and **marker colors in light mode** (blue, red, green), so rhyme families and card categories stay readable in both themes.
-- **Fonts:** **Barlow** throughout (it's what Mr. Comiskey uses across his apps): SemiBold or Bold for the actual words and prompts so they're readable from far away, and Barlow Condensed for labels and small UI. An optional hand-lettered font for the app title only, if it helps the chalk/marker feel. Self-host the fonts to keep things fast on Chromebooks.
+  - **Dark = chalkboard:** deep green-black board with chalk dust, faint eraser smudges, a wood frame, and a wooden chalk tray.
+  - **Light = whiteboard:** off-white board with faint marker ghosting, a metal frame, and a metal marker tray.
+- **Matches CueCard (v3 look).** The page is the board itself. Words, prompts, and rhyme families sit on pastel index cards (yellow, pink, blue, and green, the same paper colors as CueCard) with faint rules, a typed header line, and slight tilts. Cards flip over from a blank back when they're dealt. The beat player and sharing links sit on the tray as small cream paper tags. Textures are copied from CueCard's CSS (drawn by the browser, no image files).
+- **Color-coding is by paper color**, the same on both boards: Lyric Prompt categories (Starters yellow, Collisions pink, Technique blue, Story shapes green), Rhyme Board families (yellow, pink, blue), and Battle sides (A yellow, B blue).
+- **Fonts:** **Barlow** throughout (it's what Mr. Comiskey uses across his apps): SemiBold or Bold for the actual words and prompts so they're readable from far away, and Barlow Condensed for buttons and small UI. Special Elite (typewriter) for card labels, the mode name, settings headings, tray tags, and notes. Cabin Sketch (chalkboard) and Permanent Marker (whiteboard) for the WordPlay title only, subset to the letters in "WordPlay". Self-host the fonts to keep things fast on Chromebooks.
+- Buttons have hand-drawn, uneven corners, like CueCard's.
 - Avoid the generic "vibe-coded" look: no gradients, glowing buttons, or emoji used as UI decoration (emoji as visual prompts are fine).
-- **Start screen:** three big cards (Word Flow, Lyric Prompt, and Rhyme Board) that flip to open each mode. A small way back to the start screen stays on screen.
+- **Start screen:** three index cards (Word Flow, Lyric Prompt, and Rhyme Board) that flip to open each mode. The WordPlay title always goes back to the start screen.
 
 ## Conventions
 

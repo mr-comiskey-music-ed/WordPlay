@@ -46,8 +46,8 @@ function cardElement(card) {
   const items = card.items || [];
   return h(
     "article",
-    { class: `prompt-card c${card.color} deal` },
-    h("div", { class: "card-kicker" }, card.kicker),
+    { class: `card prompt-card c${card.color} deal` },
+    h("div", { class: "card-label" }, card.kicker),
     h("h2", { class: "prompt-title" }, card.title),
     card.big ? h("p", { class: "prompt-big" + (card.big.length > 40 ? " smaller" : "") }, card.big) : null,
     items.length

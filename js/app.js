@@ -22,7 +22,8 @@ const panel = document.getElementById("panel");
 const panelBody = document.getElementById("panel-body");
 const modeTitle = document.getElementById("mode-title");
 const panelBtn = document.getElementById("panel-btn");
-const themeBtn = document.getElementById("theme-btn");
+const linkBtn = document.getElementById("link-btn");
+const scrim = document.getElementById("scrim");
 const fsBtn = document.getElementById("fs-btn");
 const homeBtn = document.getElementById("home-btn");
 
@@ -40,15 +41,27 @@ const ctx = {
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  themeBtn.textContent = theme === "dark" ? "Whiteboard" : "Chalkboard";
-  themeBtn.setAttribute("aria-label", `Switch to ${theme === "dark" ? "light" : "dark"} theme`);
 }
-themeBtn.addEventListener("click", () => {
-  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  saveTheme(next);
-  applyTheme(next);
-});
 applyTheme(getTheme());
+
+// Chalkboard or whiteboard: shown at the bottom of the settings panel
+function themeSection() {
+  const current = document.documentElement.dataset.theme;
+  return section(
+    "Board",
+    h("div", { class: "seg" },
+      [["dark", "Chalkboard"], ["light", "Whiteboard"]].map(([value, label]) =>
+        h("button", {
+          class: "seg-btn" + (current === value ? " on" : ""),
+          "aria-pressed": current === value ? "true" : "false",
+          onclick: () => { saveTheme(value); applyTheme(value); fillPanel(); },
+        }, label)))
+  );
+}
+
+linkBtn.addEventListener("click", async () => {
+  toast((await copyText(state.link())) ? "Class link copied." : "Couldn't copy.");
+});
 
 // ------------------------------------------------------------------ full screen
 
@@ -64,17 +77,22 @@ document.addEventListener("fullscreenchange", () => {
 
 function openPanel(open) {
   panel.classList.toggle("open", open);
+  scrim.hidden = !open;
   panel.setAttribute("aria-hidden", open ? "false" : "true");
   panelBtn.setAttribute("aria-expanded", open ? "true" : "false");
   if (open) fillPanel();
 }
 panelBtn.addEventListener("click", () => openPanel(!panel.classList.contains("open")));
 document.getElementById("panel-close").addEventListener("click", () => openPanel(false));
+scrim.addEventListener("click", () => openPanel(false));
 
 function fillPanel() {
   const mode = MODES[state.get("m")];
-  if (!mode || !bank) return;
   const scrollTop = panelBody.scrollTop;
+  if (!mode || !bank) {
+    panelBody.replaceChildren(themeSection());
+    return;
+  }
   panelBody.replaceChildren(
     mode.panel(ctx),
     section(
@@ -84,7 +102,8 @@ function fillPanel() {
       h("div", { class: "btn-row" },
         h("button", { class: "btn", onclick: async () => toast((await copyText(state.link())) ? "Class link copied." : "Couldn't copy.") }, "Copy class link"),
         h("button", { class: "btn btn-quiet", onclick: () => { state.set({ s: makeSeed(), n: null, bk: null, bsh: null }); route(); } }, "New words for everyone"))
-    )
+    ),
+    themeSection()
   );
   panelBody.scrollTop = scrollTop;
 }
@@ -93,8 +112,7 @@ function fillPanel() {
 
 function renderStart() {
   modeTitle.textContent = "";
-  panelBtn.hidden = true;
-  openPanel(false);
+  linkBtn.hidden = true;
   beat.showBeatBar(false);
   stage.replaceChildren(
     h(
@@ -108,7 +126,7 @@ function renderStart() {
           h(
             "button",
             {
-              class: `start-card c${c.color}`,
+              class: `card start-card c${c.color}`,
               onclick: (e) => {
                 const card = e.currentTarget;
                 const go = () => {
@@ -117,15 +135,12 @@ function renderStart() {
                 };
                 if (reduceMotion) return go();
                 card.classList.add("flipped");
-                setTimeout(go, 380);
+                setTimeout(go, 400);
               },
             },
-            h(
-              "span",
-              { class: "flip" },
-              h("span", { class: "face front" }, h("span", { class: "card-kicker" }, c.front), h("span", { class: "start-name" }, c.name)),
-              h("span", { class: "face back" }, h("span", { class: "start-back" }, c.back))
-            )
+            h("span", { class: "card-label" }, c.front),
+            h("span", { class: "start-name" }, c.name),
+            h("span", { class: "start-back" }, c.back)
           )
         )
       )
@@ -150,7 +165,7 @@ async function route() {
       return;
     }
   }
-  panelBtn.hidden = false;
+  linkBtn.hidden = false;
   modeTitle.textContent = mode.title;
   document.title = `${mode.title} | WordPlay`;
   beat.showBeatBar(mode.usesBeat);

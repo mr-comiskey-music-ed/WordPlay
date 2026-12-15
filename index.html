@@ -19,23 +19,34 @@
     <a href="./" id="home-btn" class="home" title="Back to the start screen">WordPlay</a>
     <span id="mode-title" class="mode-title"></span>
     <div class="top-actions">
-      <button id="theme-btn" class="btn btn-quiet">Whiteboard</button>
-      <button id="fs-btn" class="btn btn-quiet">Full screen</button>
-      <button id="panel-btn" class="btn" aria-controls="panel" aria-expanded="false" hidden>Settings</button>
+      <button id="panel-btn" class="icon-btn" type="button" title="Settings" aria-label="Open settings" aria-controls="panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
     </div>
   </header>
 
   <main id="stage" class="stage"></main>
 
+  <!-- The tray along the bottom of the board: the beat player and paper tags -->
+  <footer class="tray">
+    <div id="beatbar" class="beatbar" hidden></div>
+    <nav class="tray-links">
+      <button id="link-btn" class="link-btn" type="button" hidden>Share class link</button>
+      <button id="fs-btn" class="link-btn" type="button">Full screen</button>
+    </nav>
+  </footer>
+
+  <!-- Slide-out settings panel -->
+  <div id="scrim" class="scrim" hidden></div>
   <aside id="panel" class="panel" aria-hidden="true" aria-label="Settings">
     <div class="panel-head">
       <h2>Settings</h2>
-      <button id="panel-close" class="btn btn-quiet">Close</button>
+      <button id="panel-close" class="icon-btn" type="button" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
     </div>
     <div id="panel-body" class="panel-body"></div>
   </aside>
-
-  <footer id="beatbar" class="beatbar" hidden></footer>
 
   <script type="module" src="js/app.js"></script>
 </body>

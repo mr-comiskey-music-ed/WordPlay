@@ -75,8 +75,8 @@ export function boardElement(groups, { compact = false } = {}) {
     groups.map((g) =>
       h(
         "div",
-        { class: `board-group c${g.color}` },
-        h("div", { class: "board-label" }, "Rhymes with ", h("strong", {}, g.label.toUpperCase())),
+        { class: `card board-group c${g.color}` },
+        h("div", { class: "card-label board-label" }, "Rhymes with ", h("strong", {}, g.label)),
         h(
           "ul",
           { class: "board-words" },

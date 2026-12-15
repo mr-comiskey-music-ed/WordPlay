@@ -33,7 +33,7 @@ Classroom. Everyone who opens it sees the same words, in the same order, on the 
 | Change starter lines, stems, templates, story ideas | `js/prompts-content.js` |
 | Change how a prompt type works | `js/prompt-types.js` |
 | Remove a word from the word bank | add it to `BLOCK` in `tools/build-wordbank.py`, then rebuild (below) |
-| Change colors or sizes | `css/style.css` (the theme colors are at the top) |
+| Change colors or sizes | `css/style.css` (the paper and board colors are at the top, matched to CueCard) |
 
 ### Beat timing
 
@@ -87,5 +87,5 @@ js/state.js              settings in the page address
 js/ui.js                 small helpers for buttons and the panel
 data/words.json          the word bank
 tools/build-wordbank.py  builds the word bank
-fonts/                   Barlow, Barlow Condensed, and Permanent Marker (self-hosted, OFL)
+fonts/                   Barlow, Barlow Condensed, Special Elite, and the title fonts (self-hosted, with licenses)
 ```
