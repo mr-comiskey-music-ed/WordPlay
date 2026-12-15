@@ -44,13 +44,13 @@ function applyTheme(theme) {
 }
 applyTheme(getTheme());
 
-// Chalkboard or whiteboard: shown at the bottom of the settings panel
+// Dark or light: shown at the bottom of the settings panel
 function themeSection() {
   const current = document.documentElement.dataset.theme;
   return section(
-    "Board",
+    "Theme",
     h("div", { class: "seg" },
-      [["dark", "Chalkboard"], ["light", "Whiteboard"]].map(([value, label]) =>
+      [["dark", "Dark"], ["light", "Light"]].map(([value, label]) =>
         h("button", {
           class: "seg-btn" + (current === value ? " on" : ""),
           "aria-pressed": current === value ? "true" : "false",

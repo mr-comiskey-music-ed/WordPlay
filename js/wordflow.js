@@ -39,7 +39,7 @@ const fmt = (sec) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-function laneEl(label, color = "c0") {
+function laneEl(label, color = "c0", battle = false) {
   const parts = {
     kicker: h("div", { class: "card-kicker" }),
     fill: h("div", { class: "fill-line" }),
@@ -47,13 +47,10 @@ function laneEl(label, color = "c0") {
     next: h("div", { class: "flow-next" }),
     life: h("ul", { class: "lifeline-list", "aria-live": "polite" }),
   };
-  parts.card = h("div", { class: `card word-card ${color}` }, parts.kicker, parts.fill, parts.word, parts.next, parts.life);
-  parts.root = h(
-    "section",
-    { class: "lane" },
-    label ? h("div", { class: "lane-label" }, label, h("span", { class: "your-turn" }, "Your turn")) : null,
-    parts.card
-  );
+  // The colored band across the top of the card holds the label
+  const band = h("div", { class: "card-label" }, label, battle ? h("span", { class: "your-turn" }, ": your turn") : null);
+  parts.card = h("div", { class: `card word-card ${color}` }, band, parts.kicker, parts.fill, parts.word, parts.next, parts.life);
+  parts.root = h("section", { class: "lane" }, parts.card);
   return parts;
 }
 
@@ -68,19 +65,20 @@ export const wordFlowMode = {
       a: makeSequence(ctx.bank, s, ctx.seed, "a"),
       b: makeSequence(ctx.bank, s, ctx.seed, "b"),
     };
-    const lanes = s.battle ? { a: laneEl("Side A", "c0"), b: laneEl("Side B", "c2") } : { a: laneEl("") };
-
-    // Info chips across the top
-    const chips = [
+    // What the settings are, written on the card's band
+    const about = [
       { easy: "Easy", medium: "Medium", hard: "Hard", mixed: "Mixed" }[s.diff],
-      `New word every ${s.every === 1 ? "bar" : s.every + " bars"}`,
-      s.theme ? `Theme: ${s.theme}` : "",
-      s.rhymeFam ? `Rhymes with ${s.rhymeFam.label}` : "",
-      s.chain ? "Rhyme chain" : "",
-      s.battle ? `Battle: switch every ${s.turn} bars` : "",
-    ].filter(Boolean);
+      `new word every ${s.every === 1 ? "bar" : s.every + " bars"}`,
+      s.theme ? `${s.theme} words` : "",
+      s.rhymeFam ? `rhymes with ${s.rhymeFam.label}` : "",
+      s.chain ? "rhyme chain" : "",
+      s.battle ? `switch sides every ${s.turn} bars` : "",
+    ].filter(Boolean).join(", ");
+    const lanes = s.battle
+      ? { a: laneEl("Side A", "c0", true), b: laneEl("Side B", "c2", true) }
+      : { a: laneEl(about) };
     const timerEl = h("div", { class: "round-timer", hidden: !s.round });
-    const info = h("div", { class: "flow-info" }, h("div", { class: "chips" }, chips.map((c) => h("span", { class: "chip" }, c))), timerEl);
+    const info = h("div", { class: "flow-info", hidden: !s.round }, timerEl);
 
     const lifeBtn = h("button", { class: "btn", hidden: !s.life }, "Lifeline");
     const skipBtn = h("button", { class: "btn btn-quiet", title: "Skip to the next word" }, "Skip word");

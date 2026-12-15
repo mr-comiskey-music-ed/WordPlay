@@ -33,7 +33,7 @@ Classroom. Everyone who opens it sees the same words, in the same order, on the 
 | Change starter lines, stems, templates, story ideas | `js/prompts-content.js` |
 | Change how a prompt type works | `js/prompt-types.js` |
 | Remove a word from the word bank | add it to `BLOCK` in `tools/build-wordbank.py`, then rebuild (below) |
-| Change colors or sizes | `css/style.css` (the paper and board colors are at the top, matched to CueCard) |
+| Change colors or sizes | `css/style.css` (the wall, paper, and band colors are at the top, matched to CueCard) |
 
 ### Beat timing
 
@@ -71,7 +71,7 @@ students are using the app.
 
 ```
 index.html               the page
-css/style.css            all the styles (chalkboard and whiteboard themes)
+css/style.css            all the styles ("Studio wall" look, Dark and Light themes)
 js/app.js                start screen, switching modes, settings panel, theme
 js/wordflow.js           Word Flow
 js/lyricprompt.js        Lyric Prompt
@@ -87,5 +87,6 @@ js/state.js              settings in the page address
 js/ui.js                 small helpers for buttons and the panel
 data/words.json          the word bank
 tools/build-wordbank.py  builds the word bank
-fonts/                   Barlow, Barlow Condensed, Special Elite, and the title fonts (self-hosted, with licenses)
+fonts/                   Barlow and Barlow Condensed (self-hosted, with license)
+textures/                fabric wall photos and paper grain (copied from CueCard)
 ```

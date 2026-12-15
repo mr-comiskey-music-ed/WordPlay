@@ -1,19 +1,46 @@
 // "Save image": draws the prompt or Rhyme Board onto a canvas in the browser
 // and downloads it as a PNG. Nothing is uploaded anywhere.
-// It looks like the app: index cards on the chalkboard or whiteboard.
+// It copies the look of the screen: fabric wall, paper cards, and color bands
+// (the same way CueCard does it).
 
-const W = 1600;
-const MARGIN = 70; // board edge to card edge
-const PAD = 60; // card edge to text
-const PAPER = ["--paper-1", "--paper-2", "--paper-3", "--paper-5"]; // c0 to c3
+const W = 1920;
+const MARGIN = 72; // wall edge to card edge
+const PAD = 44; // card edge to text
+const BAND = ["--band-1", "--band-2", "--band-3", "--band-5"]; // c0 to c3
 
 function colors() {
   const css = getComputedStyle(document.documentElement);
   const v = (name) => css.getPropertyValue(name).trim();
+  const dark = document.documentElement.dataset.theme !== "light";
   return {
-    bg: v("--bg"), text: v("--text"), muted: v("--muted"), frame: v("--frame"),
-    ink: v("--ink"), soft: v("--ink-soft"), paper: PAPER.map(v),
+    dark,
+    wall: v("--wall"), text: v("--text"), paper: v("--paper"), ink: v("--ink"), soft: v("--ink-soft"),
+    band: BAND.map(v), bandText: BAND.map((b) => v(b + "-text")),
+    shadows: dark
+      ? [[0, 1, 1, 0.36], [2, 4, 6, 0.29], [5, 14, 26, 0.29]]
+      : [[0, 1, 1, 0.22], [2, 4, 6, 0.18], [5, 14, 26, 0.18]],
   };
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+// The fabric photo and paper grain, plus the fonts
+async function loadLook(col) {
+  const [fabric, grain] = await Promise.all([
+    loadImage(`textures/fabric-${col.dark ? "dark" : "light"}.jpg`),
+    loadImage("textures/paper-grain.png"),
+    document.fonts.load('700 40px "Barlow Condensed"'),
+    document.fonts.load("700 40px Barlow"),
+    document.fonts.load("600 40px Barlow"),
+  ]);
+  return { fabric, grain };
 }
 
 // Breaks text into lines that fit a width.
@@ -32,51 +59,55 @@ function wrap(ctx, text, width) {
   return lines;
 }
 
-// The board, its frame, and the WordPlay mark at the bottom
-function board(ctx, height, col) {
-  ctx.fillStyle = col.bg;
+// The wall: fabric photo cropped to fill, and the WordPlay name at the bottom
+function wall(ctx, height, col, look) {
+  ctx.fillStyle = col.wall;
   ctx.fillRect(0, 0, W, height);
-  ctx.strokeStyle = col.frame;
-  ctx.lineWidth = 28;
-  ctx.strokeRect(0, 0, W, height);
-  ctx.fillStyle = col.muted;
-  ctx.font = '26px "Special Elite"';
+  const zoom = Math.max(W / look.fabric.width, height / look.fabric.height);
+  const fw = look.fabric.width * zoom;
+  const fh = look.fabric.height * zoom;
+  ctx.drawImage(look.fabric, (W - fw) / 2, (height - fh) / 2, fw, fh);
+  ctx.fillStyle = col.text;
+  ctx.font = '700 34px "Barlow Condensed"';
   ctx.textBaseline = "alphabetic";
   ctx.fillText("WordPlay", MARGIN, height - 30);
 }
 
-// One index card: paper, shadow, faint rules, and a header line under its label
-function indexCard(ctx, x, y, w, h, paper, tilt, label, col) {
-  ctx.save();
-  ctx.translate(x + w / 2, y + h / 2);
-  ctx.rotate((tilt * Math.PI) / 180);
-  ctx.translate(-(x + w / 2), -(y + h / 2));
-  ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
-  ctx.fillStyle = paper;
-  ctx.fillRect(x, y, w, h);
+// One paper card with its soft shadow and a colored band holding the label.
+// Returns the y position just under the band.
+function paperCard(ctx, x, y, w, h, colorIndex, label, col, look) {
+  ctx.fillStyle = col.paper;
+  for (const [sx, sy, blur, alpha] of col.shadows) {
+    ctx.shadowColor = `rgba(0, 0, 0, ${alpha})`;
+    ctx.shadowOffsetX = sx * 1.4;
+    ctx.shadowOffsetY = sy * 1.4;
+    ctx.shadowBlur = blur * 1.4;
+    ctx.fillRect(x, y, w, h);
+  }
   ctx.shadowColor = "transparent";
-  ctx.fillStyle = "rgba(0, 0, 0, 0.07)";
-  for (let ly = y + 140; ly < y + h - 10; ly += 44) ctx.fillRect(x, ly, w, 2);
-  ctx.fillStyle = col.ink;
-  ctx.font = '36px "Special Elite"';
+  ctx.fillStyle = ctx.createPattern(look.grain, "repeat");
+  ctx.fillRect(x, y, w, h);
+
+  const bandFont = 32;
+  const bandH = bandFont * 2.2;
+  ctx.fillStyle = col.band[colorIndex];
+  ctx.fillRect(x, y, w, bandH);
+  ctx.fillStyle = col.bandText[colorIndex];
+  ctx.font = `600 ${bandFont}px Barlow`;
   ctx.textBaseline = "alphabetic";
-  ctx.fillText(label, x + PAD / 1.5, y + 60);
-  ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
-  ctx.fillRect(x, y + 78, w, 3);
-  ctx.restore();
+  ctx.fillText(label, x + PAD, y + bandFont * 1.45);
+  return y + bandH;
 }
 
 // Lays everything out twice: once to measure the height, once to draw.
-function paint(draw) {
+function paint(draw, col, look) {
   const measure = document.createElement("canvas").getContext("2d");
-  const height = Math.max(900, Math.ceil(draw(measure, false, 0) + MARGIN + 30));
+  const height = Math.max(1080, Math.ceil(draw(measure, false, 0) + MARGIN + 40));
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  board(ctx, height, colors());
+  wall(ctx, height, col, look);
   draw(ctx, true, height);
   return canvas;
 }
@@ -93,39 +124,34 @@ function download(canvas, name) {
   }, "image/png");
 }
 
-const font = (weight, size, family = "Barlow") => `${weight} ${size}px "${family}", sans-serif`;
-
-async function fontsReady() {
-  await document.fonts.ready;
-  await document.fonts.load('36px "Special Elite"');
-}
+const font = (weight, size) => `${weight} ${size}px Barlow`;
 
 // card = { kicker, title, big, items: [{text, mark, blank, check}], tip, foot, color }
 export async function savePromptImage(card) {
-  await fontsReady();
   const col = colors();
+  const look = await loadLook(col);
   const canvas = paint((ctx, real, height) => {
     const x0 = MARGIN;
     const cardW = W - MARGIN * 2;
     const textW = cardW - PAD * 2;
     const left = x0 + PAD;
-    if (real) indexCard(ctx, x0, MARGIN, cardW, height - MARGIN * 2 - 30, col.paper[card.color || 0], -0.4, card.kicker, col);
-    let y = MARGIN + 110;
+    let y = MARGIN + 70 + 36;
+    if (real) y = paperCard(ctx, x0, MARGIN, cardW, height - MARGIN * 2 - 50, card.color || 0, card.kicker, col, look) + 36;
     ctx.textBaseline = "top";
     ctx.fillStyle = col.ink;
 
-    ctx.font = font(600, 46);
+    ctx.font = font(600, 48);
     for (const line of wrap(ctx, card.title, textW)) {
       if (real) ctx.fillText(line, left, y);
-      y += 58;
+      y += 60;
     }
     y += 16;
 
     if (card.big) {
-      ctx.font = font(700, 84);
+      ctx.font = font(700, 88);
       for (const line of wrap(ctx, card.big, textW)) {
         if (real) ctx.fillText(line, left, y);
-        y += 98;
+        y += 100;
       }
       y += 16;
     }
@@ -134,10 +160,10 @@ export async function savePromptImage(card) {
       const two = card.items.length > 8;
       const colW = two ? textW / 2 - 20 : textW;
       const rows = two ? Math.ceil(card.items.length / 2) : card.items.length;
-      ctx.font = font(600, 40);
+      ctx.font = font(600, 42);
       card.items.forEach((item, i) => {
         const x = left + (two && i >= rows ? colW + 40 : 0);
-        const yy = y + (two ? i % rows : i) * 60;
+        const yy = y + (two ? i % rows : i) * 62;
         const label = item.blank ? "________________________" : item.text;
         const text = item.mark ? `${item.mark}:  ${label}` : (item.check ? "[  ]  " : "") + label;
         if (real) {
@@ -145,11 +171,11 @@ export async function savePromptImage(card) {
           ctx.fillText(wrap(ctx, text, colW)[0], x, yy);
         }
       });
-      y += rows * 60 + 16;
+      y += rows * 62 + 16;
     }
 
     if (card.tip) {
-      ctx.font = '34px "Special Elite"';
+      ctx.font = font(600, 36);
       for (const line of wrap(ctx, card.tip, textW)) {
         if (real) { ctx.fillStyle = col.soft; ctx.fillText(line, left, y); }
         y += 46;
@@ -157,23 +183,22 @@ export async function savePromptImage(card) {
     }
 
     y += 20;
-    ctx.font = '28px "Special Elite"';
+    ctx.font = '600 32px "Barlow Condensed"';
     if (real) { ctx.fillStyle = col.soft; ctx.fillText(card.foot, left, y); }
     return y + 40 + PAD;
-  });
+  }, col, look);
   download(canvas, "wordplay-prompt.png");
 }
 
 // groups = [{ label, color, words: [{ w, near }] }]
 export async function saveBoardImage(groups) {
-  await fontsReady();
   const col = colors();
-  const gap = 50;
+  const look = await loadLook(col);
+  const gap = 48;
   const cardW = (W - MARGIN * 2 - (groups.length - 1) * gap) / groups.length;
-  const size = groups.length === 1 ? 64 : groups.length === 2 ? 52 : 42;
-  const tilts = [-0.6, 0.5, -0.3];
+  const size = groups.length === 1 ? 68 : groups.length === 2 ? 54 : 44;
 
-  // Works out where each word goes on its card; returns the tallest card's height
+  // Works out where each word goes on its card
   function layout(ctx) {
     ctx.font = font(700, size);
     let tallest = 0;
@@ -182,12 +207,12 @@ export async function saveBoardImage(groups) {
       let y = 0;
       const spots = g.words.map((word) => {
         const w = ctx.measureText(word.w).width;
-        if (x + w > cardW - PAD * 2 && x > 0) { x = 0; y += size * 1.35; }
+        if (x + w > cardW - PAD * 2 && x > 0) { x = 0; y += size * 1.3; }
         const spot = { word, x, y };
         x += w + size * 0.6;
         return spot;
       });
-      tallest = Math.max(tallest, y + size * 1.35);
+      tallest = Math.max(tallest, y + size * 1.3);
       return spots;
     });
     return { placed, cardH: tallest + 130 };
@@ -198,22 +223,22 @@ export async function saveBoardImage(groups) {
     if (real) {
       groups.forEach((g, gi) => {
         const x0 = MARGIN + gi * (cardW + gap);
-        indexCard(ctx, x0, MARGIN, cardW, cardH, col.paper[g.color], tilts[gi], `Rhymes with ${g.label}`, col);
+        const top = paperCard(ctx, x0, MARGIN, cardW, cardH, g.color, `Rhymes with ${g.label}`, col, look) + 28;
         ctx.textBaseline = "top";
         for (const { word, x, y } of placed[gi]) {
           ctx.font = word.near ? `italic ${font(600, size)}` : font(700, size);
-          ctx.fillStyle = word.near ? col.soft : col.ink;
-          ctx.fillText(word.w, x0 + PAD + x, MARGIN + 110 + y);
+          ctx.fillStyle = word.near ? "#7a7f83" : col.ink;
+          ctx.fillText(word.w, x0 + PAD + x, top + y);
         }
       });
       if (groups.some((g) => g.words.some((w) => w.near))) {
-        ctx.font = '26px "Special Elite"';
-        ctx.fillStyle = col.muted;
+        ctx.font = '600 32px "Barlow Condensed"';
+        ctx.fillStyle = col.text;
         ctx.textBaseline = "top";
         ctx.fillText("Slanted, lighter words are near rhymes.", MARGIN, MARGIN + cardH + 30);
       }
     }
-    return MARGIN + cardH + 60;
-  });
+    return MARGIN + cardH + 70;
+  }, col, look);
   download(canvas, "wordplay-rhyme-board.png");
 }
