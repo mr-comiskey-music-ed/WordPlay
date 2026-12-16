@@ -71,7 +71,7 @@ function keysSection() {
       h("kbd", {}, "Space"), " play or pause the beat   ",
       h("kbd", {}, "←"), " ", h("kbd", {}, "→"), " back or ahead 5 seconds   ",
       h("kbd", {}, "F"), " full screen   ",
-      h("kbd", {}, "Esc"), " close settings   ",
+      h("kbd", {}, "Esc"), " close settings or the beat player   ",
       h("kbd", {}, "Tab"), " move between buttons")
   );
 }
@@ -328,11 +328,14 @@ function trapTab(e) {
 }
 
 // Keyboard: Space plays or pauses the beat, the arrows skip 5 seconds back or ahead,
-// F is full screen, and Escape closes the panel.
+// F is full screen, and Escape closes the beat player or the settings panel.
 document.addEventListener("keydown", (e) => {
   if (e.key === "Tab" && panel.classList.contains("open")) return trapTab(e);
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === "Escape") return openPanel(false);
+  if (e.key === "Escape") {
+    if (beat.isBeatBarOpen()) return beat.openBeatBar(false);
+    return openPanel(false);
+  }
   if (panel.classList.contains("open")) return;
   // Typing in a text box never triggers a shortcut
   const t = e.target;
@@ -350,5 +353,5 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-beat.setupBeatBar(document.getElementById("beatbar"));
+beat.setupBeatBar(document.getElementById("beatbar"), document.getElementById("beat-btn"));
 route();

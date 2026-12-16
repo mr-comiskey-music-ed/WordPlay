@@ -108,29 +108,30 @@ export const LINE_SETS = [
   ],
 ];
 
-// Word Flow "fill in the blank": the student finishes the line, ending on a
-// word that rhymes with the target.
+// Word Flow "fill in the blank": a short way to start the line. The student
+// says whatever they want after it and ends on a rhyme for the word. Keep
+// these short (2 to 5 words) so there's plenty of room left in the bar.
 export const FILL_LINES = [
-  "Stepped in the room and everybody knew...",
-  "Woke up this morning, looked out at the...",
-  "I've been working on my flow since...",
-  "Running for the bus with my shoes untied...",
-  "Mom said be home before it gets...",
-  "Pen to the paper, I'm about to...",
-  "Got my headphones on, nobody can...",
-  "Chicago winter, wind is on my...",
-  "Last bell rings and we're out the...",
-  "Everybody asking how I do...",
-  "Pizza in my hand, I'm feeling like...",
-  "Tell the DJ turn it up, I'm...",
-  "I was in the back of class just...",
-  "Coach said hustle, so I hit the...",
-  "Little brother copying everything I...",
-  "Sun on my face and I'm ready to...",
-  "They thought I couldn't, but I...",
-  "Saturday morning, cartoons and...",
-  "Took the long way home just to...",
-  "One more verse and then I'm...",
+  "Stepped in the room...",
+  "Woke up this morning...",
+  "Been working on my flow...",
+  "Running for the bus...",
+  "Mom said be home...",
+  "Pen to the paper...",
+  "Got my headphones on...",
+  "Chicago winter...",
+  "Last bell rings...",
+  "Everybody asking...",
+  "Pizza in my hand...",
+  "Tell the DJ...",
+  "In the back of class...",
+  "Coach said hustle...",
+  "Little brother...",
+  "Sun on my face...",
+  "They said I couldn't...",
+  "Saturday morning...",
+  "Took the long way home...",
+  "One more verse...",
 ];
 
 // Topics for technique challenges.

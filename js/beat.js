@@ -9,7 +9,8 @@ import { BEATS } from "./beats-list.js";
 import { bpmFromTitle, askForTabAudio, listenForBpm } from "./tempo.js";
 
 const listeners = new Set();
-let bar = null; // the beat bar element at the bottom of the screen
+let bar = null; // the beat player, which opens above the bottom links
+let beatBtn = null; // the "Beat" link that opens it
 let el = {}; // its parts
 
 // YouTube
@@ -412,8 +413,15 @@ function changeBeat(c) {
   notify("beat");
 }
 
-export function setupBeatBar(container) {
+export function setupBeatBar(container, button) {
   bar = container;
+  beatBtn = button;
+  // The "Beat" link at the bottom opens and closes the beat player
+  beatBtn.addEventListener("click", () => openBeatBar(!bar.classList.contains("open")));
+  // Clicking anywhere else closes it (the beat keeps playing)
+  document.addEventListener("pointerdown", (e) => {
+    if (bar.classList.contains("open") && !bar.contains(e.target) && !beatBtn.contains(e.target)) openBeatBar(false);
+  });
   const options = BEATS.map(
     (b, i) => `<option value="${i}">${escapeHtml(b.title)}</option>`
   ).join("");
@@ -421,6 +429,10 @@ export function setupBeatBar(container) {
     <div class="bb-group">
       <button class="btn bb-play" aria-pressed="false">Play</button>
       <button class="btn btn-quiet bb-restart" title="Back to the start of the beat">Restart</button>
+    </div>
+    <div class="bb-group bb-count" aria-hidden="true">
+      <span class="bb-dots"><i></i><i></i><i></i><i></i></span>
+      <span class="bb-barnum">Bar 1</span>
     </div>
     <div class="bb-group bb-source">
       <label class="bb-label">Beat
@@ -441,10 +453,6 @@ export function setupBeatBar(container) {
       <button class="btn btn-quiet bb-tap" title="Tap along with the beat to find its BPM">Tap tempo</button>
       <button class="btn btn-quiet bb-one" title="Press right on a downbeat (the 1) so the words land on the bar">Tap on the 1</button>
       <span class="bb-hint" aria-live="polite"></span>
-    </div>
-    <div class="bb-group bb-count" aria-hidden="true">
-      <span class="bb-dots"><i></i><i></i><i></i><i></i></span>
-      <span class="bb-barnum">Bar 1</span>
     </div>
     <div class="bb-videobox">
       <div class="bb-video" title="The beat's YouTube player"></div>
@@ -503,10 +511,31 @@ function showTiming(show) {
   el.timingBtn.textContent = show ? "Hide timing" : "Beat timing";
 }
 
-// Show the beat bar (and get the video ready) or hide it.
+// Opens or closes the beat player above the bottom links. While it's closed,
+// the "Beat" link says when the beat is playing.
+export function openBeatBar(open) {
+  if (!bar) return;
+  bar.classList.toggle("open", open);
+  beatBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  updateBeatBtn();
+}
+
+export function isBeatBarOpen() {
+  return Boolean(bar && bar.classList.contains("open"));
+}
+
+function updateBeatBtn() {
+  if (!beatBtn) return;
+  const label = bar.classList.contains("open") ? "Hide beat" : playing ? "Beat (playing)" : "Beat";
+  if (beatBtn.textContent !== label) beatBtn.textContent = label;
+}
+
+// Show the beat player's "Beat" link (and get the video ready) or hide it.
 export function showBeatBar(show) {
   if (!bar) return;
   bar.hidden = !show;
+  beatBtn.hidden = !show;
+  if (!show) openBeatBar(false);
   document.body.classList.toggle("has-beatbar", show);
   if (!show) pause();
   else {
@@ -525,6 +554,7 @@ export function refresh() {
 function tick() {
   requestAnimationFrame(tick);
   if (!bar || bar.hidden) return;
+  updateBeatBtn();
   const p = position();
   el.dots.forEach((d, i) => d.classList.toggle("on", p.bar >= 0 && i === p.beat && (playing || p.t > 0)));
   el.barnum.textContent = p.bar < 0 ? (isClock() ? "Count-in" : "Intro") : `Bar ${Math.floor(p.bar) + 1}`;

@@ -35,7 +35,7 @@ Random words appear on the beat for students to rhyme or freestyle over.
   - Theme packs (food, Chicago, school, sports, etc.)
   - Lifeline (button shows three rhymes for the current word; default on for Easy, off for Hard)
   - Battle view (split screen, two students alternate with their own words)
-  - Fill-in-the-blank (a line with a blank plus a rhyme target)
+  - Fill-in-the-blank: a short start ("Woke up this morning..."), then anything the student wants, ending on a rhyme for the word. Keep the starts short (2 to 5 words) so most of the bar is left open.
 
 ### 2. Lyric Prompt (written)
 A prompt on screen (projector or Chromebook) with an optional timer and beat. Students write somewhere else. Many prompt types come from Mr. Comiskey's existing lyric prompt slide deck.
@@ -63,7 +63,7 @@ A prompt on screen (projector or Chromebook) with an optional timer and beat. St
   - Internal rhymes (as many as possible)
   - Alliteration (pick two letters, P's and Q's style)
   - Similes ("I'm ____ like ____"), including cultural references to movies, games, and shows
-  - Technique checklist: use at least 4 of metaphor/simile, double entendre, homophone, slang, and cultural references
+  - Technique checklist: 4 of metaphor/simile, double entendre, homophone, slang, and cultural references are shown; use at least 2
   - Rhyme scheme (AABB, ABAB, etc.)
 - **Story shapes**
   - Point-of-view flip (write it as the villain, your grandma, your phone)
@@ -114,8 +114,10 @@ WordPlay-only details:
 - **Beat keys:** left and right arrows skip the beat 5 seconds back or ahead (`seekBy` in `js/beat.js`). Play/Pause buttons have a fixed width so the bar doesn't shift.
 - **Rhyme Board size:** the words are sized to fill the screen without scrolling (`fitBoard` in `js/rhymeboard.js`).
 - **Lyric Prompt size:** the prompt is sized to fill its card without scrolling (`fitPrompt` in `js/lyricprompt.js`), so the buttons under it always show.
-- **Bottom of the wall:** the beat player, then the Share link, Save as image (Lyric Prompt and Rhyme Board), and Full screen links.
-- **Beat player:** Play (outlined), Restart, the beat menu, and the bar count. BPM, Listen, Tap tempo, and Tap on the 1 sit behind a "Beat timing" button (they open on their own for a pasted YouTube link). Placeholder credits ("Producer TBD") aren't shown.
+- **Nothing scrolls:** the board beside a prompt or beside Word Flow is also sized to fit (`fitBoard`, measured from the layout so it still works while cards fly in).
+- **Lyric Prompt buttons:** "New prompt: random" (the main button), "New prompt: same type," Back (to earlier prompts, in the page's memory only), Copy prompt, and Rhyme Board. Shuffling the board beside a prompt flips only the board's cards.
+- **Bottom of the wall:** a "Beat" link (in modes with a beat) that opens the beat player just above the links, then Share link, Save as image (Lyric Prompt and Rhyme Board), and Full screen.
+- **Beat player:** Play (outlined), Restart, the bar count, and the beat menu. BPM, Listen, Tap tempo, and Tap on the 1 sit behind a "Beat timing" button (they open on their own for a pasted YouTube link). Placeholder credits ("Producer TBD") aren't shown.
 - **New words for everyone** (in Settings) keeps the old link in the browser history and offers Undo.
 - **Save as image** draws a 1920-wide picture in `js/image.js`.
 - Theme is saved in the browser as `wordplay-theme`.
