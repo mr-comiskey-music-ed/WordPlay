@@ -32,10 +32,12 @@
 
   <main id="stage" class="stage"></main>
 
-  <!-- The bottom of the wall: the beat player and plain text links -->
+  <!-- The bottom of the wall: plain text links. "Beat" opens the beat player
+       above them, so the bottom stays clean. -->
   <footer class="wall-bottom">
-    <div id="beatbar" class="beatbar" hidden></div>
+    <div id="beatbar" class="beatbar" role="region" aria-label="Beat player" hidden></div>
     <nav class="wall-links">
+      <button id="beat-btn" class="link-btn beat-btn" type="button" aria-expanded="false" aria-controls="beatbar" hidden>Beat</button>
       <button id="link-btn" class="link-btn" type="button" hidden>Share link</button>
       <button id="img-btn" class="link-btn" type="button" hidden>Save as image</button>
       <button id="fs-btn" class="link-btn" type="button">Full screen</button>

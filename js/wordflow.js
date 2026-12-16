@@ -5,7 +5,7 @@ import { rng, pick } from "./rng.js";
 import * as beat from "./beat.js";
 import { familyOf, makeSequence, lifeline } from "./words.js";
 import { FILL_LINES } from "./prompts-content.js";
-import { boardData, boardSettings, boardElement } from "./rhymeboard.js";
+import { boardData, boardSettings, boardElement, fitBoard } from "./rhymeboard.js";
 import { h, section, segmented, multi, toggle, selectField, toast, deal, bandOf } from "./ui.js";
 
 export function flowSettings(b) {
@@ -52,13 +52,14 @@ function laneEl(label, color = 0, battle = false) {
   const parts = {
     kicker: h("div", { class: "card-kicker" }),
     fill: h("div", { class: "fill-line" }),
+    land: h("div", { class: "card-kicker fill-land", hidden: true }),
     word: h("div", { class: "flow-word" }),
     next: h("div", { class: "flow-next" }),
     life: h("ul", { class: "lifeline-list", "aria-live": "polite" }),
   };
   // The colored band across the top of the card holds the label
   const band = h("div", { class: "card-label" }, label, battle ? h("span", { class: "your-turn" }, ": your turn") : null);
-  parts.card = h("div", { class: "card word-card", "data-color": bandOf(color) }, band, parts.kicker, parts.fill, parts.word, parts.next, parts.life);
+  parts.card = h("div", { class: "card word-card", "data-color": bandOf(color) }, band, parts.kicker, parts.fill, parts.land, parts.word, parts.next, parts.life);
   parts.root = h("section", { class: "lane" }, parts.card);
   return parts;
 }
@@ -144,9 +145,12 @@ export const wordFlowMode = {
     }
 
     function showWord(l, word, idx, laneId, dim) {
-      l.kicker.textContent = dim ? "Up next" : s.fill ? "Finish the line. End on a rhyme for:" : "";
+      // Fill in the blank: a short start, then anything you want, then a rhyme for the word
+      l.kicker.textContent = dim ? "Up next" : s.fill ? "Start with" : "";
       l.fill.textContent = s.fill ? pick(rng(ctx.seed, "fill", laneId, idx), FILL_LINES) : "";
       l.fill.hidden = !s.fill;
+      l.land.textContent = "say anything, then end on a rhyme for";
+      l.land.hidden = !s.fill;
       l.word.textContent = word.w;
       l.word.classList.toggle("long", word.w.length > 9);
       fitWord(l.word);
@@ -158,6 +162,7 @@ export const wordFlowMode = {
     function showMessage(l, kicker, big, small = "") {
       l.kicker.textContent = kicker;
       l.fill.hidden = true;
+      l.land.hidden = true;
       l.word.textContent = big;
       l.word.classList.remove("long");
       fitWord(l.word);
@@ -165,9 +170,14 @@ export const wordFlowMode = {
     }
 
     // Refit the words when the window changes size or the fonts finish loading.
-    const refit = () => Object.values(lanes).forEach((l) => fitWord(l.word));
+    let sideBoardEl = null;
+    const refit = () => {
+      Object.values(lanes).forEach((l) => fitWord(l.word));
+      if (sideBoardEl) fitBoard(sideBoardEl, 12);
+    };
     const watcher = new ResizeObserver(refit);
     Object.values(lanes).forEach((l) => watcher.observe(l.card));
+    watcher.observe(sideWrap);
     document.fonts?.ready.then(refit);
 
     let raf = 0;
@@ -248,7 +258,9 @@ export const wordFlowMode = {
         sideFam = current.fam;
         const groups = boardData(ctx.bank, ctx.seed, boardSettings(), [sideFam]);
         groups[0].label = current.w;
-        sideWrap.replaceChildren(boardElement(groups, { compact: true }));
+        sideBoardEl = boardElement(groups, { compact: true });
+        sideWrap.replaceChildren(sideBoardEl);
+        fitBoard(sideBoardEl, 12);
       }
     }
     raf = requestAnimationFrame(frame);

@@ -22,24 +22,56 @@ function promptSettings() {
   };
 }
 
+// Which prompt type a setting picks ("any", a category, or one type)
+function pickType(r, setting) {
+  let choices = TYPES;
+  if (setting.startsWith("cat:")) choices = TYPES.filter((t) => t.cat === setting.slice(4));
+  else if (TYPE_BY_ID[setting]) choices = [TYPE_BY_ID[setting]];
+  return pick(r, choices);
+}
+
 // Builds the current prompt card.
 export function currentPrompt(ctx) {
   const s = promptSettings();
   const r = rng(ctx.seed, "prompt", s.n, s.type);
-  let choices = TYPES;
-  if (s.type.startsWith("cat:")) choices = TYPES.filter((t) => t.cat === s.type.slice(4));
-  else if (TYPE_BY_ID[s.type]) choices = [TYPE_BY_ID[s.type]];
-  const type = pick(r, choices);
+  const type = pickType(r, s.type);
   const cat = CAT_BY_ID[type.cat];
   const card = type.make({
     r, b: ctx.bank, bars: s.bars, seed: ctx.seed, own: s.own, flow: flowSettings(ctx.bank),
   });
   return {
     ...card,
+    typeId: type.id,
     kicker: `${cat.name}: ${type.name}`,
     color: cat.color,
     foot: `${s.bars} bars`,
   };
+}
+
+// One list of prompt items (lines, words, checkboxes...)
+function itemList(items, layout) {
+  return h(
+    "ol",
+    { class: `prompt-items layout-${layout || "lines"}${items.length > 8 ? " two-col" : ""}` },
+    items.map((it) =>
+      h(
+        "li",
+        { class: it.blank ? "blank" : it.check ? "check" : "" },
+        it.mark ? h("span", { class: "mark" }, it.mark) : null,
+        // A blank line is a shaded space to write in, not a ruled line
+        h("span", { class: "text" }, it.blank ? "your line" : it.text)
+      )
+    )
+  );
+}
+
+// Word lists can come in groups (like Nouns and Verbs), each with a small label above it
+function groupList(groups) {
+  return groups.map((g) =>
+    h("div", { class: "prompt-group" },
+      g.label ? h("p", { class: "group-label" }, g.label) : null,
+      itemList(g.items, "chips"))
+  );
 }
 
 function cardElement(card) {
@@ -52,20 +84,8 @@ function cardElement(card) {
     h("div", { class: "prompt-content" },
     h("h2", { class: "prompt-title" }, card.title),
     card.big ? h("p", { class: "prompt-big" + (card.big.length > 40 ? " smaller" : "") }, card.big) : null,
-    items.length
-      ? h(
-          "ol",
-          { class: `prompt-items layout-${card.layout || "lines"}${items.length > 8 ? " two-col" : ""}` },
-          items.map((it) =>
-            h(
-              "li",
-              { class: it.blank ? "blank" : it.check ? "check" : "" },
-              it.mark ? h("span", { class: "mark" }, it.mark) : null,
-              h("span", { class: "text" }, it.blank ? "" : it.text)
-            )
-          )
-        )
-      : null,
+    card.groups ? groupList(card.groups) : null,
+    items.length ? itemList(items, card.layout) : null,
     card.tip ? h("p", { class: "prompt-tip" }, card.tip) : null),
     h("div", { class: "prompt-foot" }, h("span", { class: "prompt-length" }, card.foot))
   );
@@ -100,6 +120,9 @@ function fitPrompt(cardEl) {
 function cardText(card) {
   const lines = [card.kicker, "", card.title];
   if (card.big) lines.push("", card.big);
+  for (const g of card.groups || []) {
+    lines.push("", g.label ? `${g.label}: ${g.items.map((it) => it.text).join(", ")}` : g.items.map((it) => it.text).join(", "));
+  }
   if (card.items && card.items.length) {
     lines.push("");
     for (const it of card.items) {
@@ -111,6 +134,9 @@ function cardText(card) {
   lines.push("", `Length: ${card.foot}`);
   return lines.join("\n");
 }
+
+// Earlier prompts, for the Back button (in the page's memory only)
+const earlier = [];
 
 // Countdown timer for writing time
 const timer = { left: 0, running: false, last: 0 };
@@ -132,11 +158,26 @@ export const lyricPromptMode = {
     const timerBox = h("div", { class: "prompt-timer", hidden: !s.timer }, timerText, timerBtn,
       h("button", { class: "btn btn-quiet", onclick: () => { timer.left = s.timer; timer.running = false; } }, "Reset"));
 
+    // New prompt: "Random" picks any type; "Same type" keeps this prompt's type.
+    // Back returns to the prompts from before (kept in the page's memory only).
+    const next = (type) => {
+      earlier.push({ type: s.type, n: s.n });
+      state.set({ type: type === "any" ? null : type, n: s.n + 1 });
+      timer.left = s.timer;
+      timer.running = false;
+      ctx.rerender();
+    };
+    const back = () => {
+      const last = earlier.pop();
+      state.set({ type: last.type === "any" ? null : last.type, n: last.n || null });
+      ctx.rerender();
+    };
     const actions = h(
       "div",
       { class: "prompt-actions" },
-      h("button", { class: "btn btn-play btn-big", onclick: () => { state.set({ n: s.n + 1 }); timer.left = s.timer; timer.running = false; ctx.rerender(); } }, "New prompt"),
-      s.n > 0 ? h("button", { class: "btn btn-quiet", onclick: () => { state.set({ n: s.n - 1 || null }); ctx.rerender(); } }, "Back") : null,
+      h("button", { class: "btn btn-play btn-big", onclick: () => next("any") }, "New prompt: random"),
+      h("button", { class: "btn", onclick: () => next(card.typeId) }, "New prompt: same type"),
+      earlier.length ? h("button", { class: "btn btn-quiet", onclick: back }, "Back") : null,
       h("button", { class: "btn", onclick: async () => toast((await copyText(cardText(card))) ? "Prompt copied: paste it into Classroom or a doc" : "Couldn't copy. Try again.") }, "Copy prompt"),
       h("button", { class: "btn btn-quiet", "aria-pressed": s.board ? "true" : "false", onclick: () => { state.set({ board: s.board ? null : true }); ctx.rerender(); } },
         s.board ? "Hide Rhyme Board" : "Rhyme Board"),
@@ -144,16 +185,21 @@ export const lyricPromptMode = {
     );
 
     const cardEl = cardElement(card);
+    const side = s.board ? sideBoard(ctx) : null;
     const body = h(
       "div",
       { class: "prompt-body" + (s.board ? " with-side" : "") },
       h("div", { class: "prompt-main" }, cardEl),
-      s.board ? h("aside", { class: "prompt-side" }, sideBoard(ctx)) : null
+      side ? h("aside", { class: "prompt-side" }, side) : null
     );
     stage.replaceChildren(h("div", { class: "prompt-mode" }, body, actions));
 
-    // Size the prompt to fill the card, and again when the window changes size
-    const refit = () => fitPrompt(cardEl);
+    // Size the prompt (and the board beside it) to fill their cards, and again
+    // when the window changes size
+    const refit = () => {
+      fitPrompt(cardEl);
+      if (side) side.refit();
+    };
     refit();
     document.fonts?.ready.then(refit);
     const watcher = new ResizeObserver(refit);
@@ -218,7 +264,7 @@ export const lyricPromptMode = {
           timer.running = false;
           set({ timer: v == 0 ? null : v });
         }),
-        toggle("Play a beat while writing", s.beat, (v) => set({ pbeat: v ? true : null }), "Shows the beat player at the bottom"),
+        toggle("Play a beat while writing", s.beat, (v) => set({ pbeat: v ? true : null }), "Adds a Beat link at the bottom that opens the beat player"),
         toggle("Rhyme Board alongside", s.board, (v) => set({ board: v ? true : null }))
       ),
       section(

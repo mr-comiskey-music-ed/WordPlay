@@ -120,16 +120,16 @@ export const TYPES = [
   {
     id: "nounverb", cat: "collisions", name: "Noun + verb",
     make: ({ r, b }) => {
-      const nouns = pickSome(r, b.words.filter((w) => w.kind === "n" && w.rank < 5000), 4);
+      // Skip nouns that end in a single s (like "works"), so the example reads right
+      const nouns = pickSome(r, b.words.filter((w) => w.kind === "n" && w.rank < 5000 && !/[^su]s$/.test(w.w)), 4);
       const verbs = pickSome(r, b.words.filter((w) => w.kind === "v" && w.rank < 6000), 4);
       return {
         title: "Combine nouns and verbs into lines. Weird is good. No rhymes required.",
-        items: [
-          ...nouns.map((w) => ({ text: w.w, mark: "noun" })),
-          ...verbs.map((w) => ({ text: w.w, mark: "verb" })),
+        groups: [
+          { label: "Nouns", items: nouns.map((w) => ({ text: w.w })) },
+          { label: "Verbs", items: verbs.map((w) => ({ text: w.w })) },
         ],
-        layout: "chips",
-        tip: `Example: "The ${nouns[0].w} ${verbs[0].w}s..."`,
+        tip: `Example: "The ${nouns[0].w} could ${verbs[0].w}..."`,
       };
     },
   },
@@ -174,13 +174,12 @@ export const TYPES = [
     make: ({ r, b, bars }) => {
       const letters = pickSome(r, "BCDFGHJLMNPRSTW".split(""), 2);
       const items = letters.flatMap((l) =>
-        pickSome(r, common(b).filter((w) => w.w[0] === l.toLowerCase()), 4).map((w) => ({ text: w.w, mark: l }))
+        pickSome(r, common(b).filter((w) => w.w[0] === l.toLowerCase()), 4).map((w) => ({ text: w.w }))
       );
       return {
         title: `Mind your ${letters[0]}'s and ${letters[1]}'s: ${bars} bars packed with words that start with ${letters[0]} and ${letters[1]}.`,
         big: `${letters[0]} + ${letters[1]}`,
-        items, layout: "chips",
-        tip: "Some starters if you get stuck.",
+        groups: [{ label: "Starters if you get stuck", items }],
       };
     },
   },
@@ -201,8 +200,8 @@ export const TYPES = [
   {
     id: "checklist", cat: "technique", name: "Technique checklist",
     make: ({ r, bars }) => ({
-      title: `Write ${bars} bars about ${pick(r, C.TOPICS)}. Use at least 4 of these:`,
-      items: C.TECHNIQUES.map((t) => ({ text: t, check: true })),
+      title: `Write ${bars} bars about ${pick(r, C.TOPICS)}. Use at least 2 of these:`,
+      items: pickSome(r, C.TECHNIQUES, 4).map((t) => ({ text: t, check: true })),
       layout: "checklist",
     }),
   },

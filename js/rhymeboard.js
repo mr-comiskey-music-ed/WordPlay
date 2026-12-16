@@ -3,7 +3,7 @@
 import { state } from "./state.js";
 import { rng, shuffle } from "./rng.js";
 import { goodFamilies, familyOf, nearRhymesOf, sylOk } from "./words.js";
-import { h, section, segmented, multi, toggle, toast, bandOf } from "./ui.js";
+import { h, section, segmented, multi, toggle, toast, deal, bandOf } from "./ui.js";
 import { saveBoardImage } from "./image.js";
 
 const DIFF_RULES = {
@@ -88,7 +88,7 @@ export function boardElement(groups, { compact = false } = {}) {
 }
 
 // The toolbar: find a word's rhymes, shuffle, new rhyme family.
-function toolbar(ctx, compact) {
+function toolbar(ctx, compact, redraw = ctx.rerender) {
   const input = h("input", {
     type: "text", placeholder: "Type a word", "aria-label": "Find rhymes for a word",
     autocomplete: "off", spellcheck: "false",
@@ -106,7 +106,7 @@ function toolbar(ctx, compact) {
         }
         const keep = boardSettings().fams.slice(1, boardSettings().count);
         state.set({ bfam: [input.value.trim().toLowerCase(), ...keep].join(",") });
-        ctx.rerender();
+        redraw();
       },
     },
     h("label", {}, "Rhymes with ", input),
@@ -116,10 +116,10 @@ function toolbar(ctx, compact) {
     "div",
     { class: "board-toolbar" },
     form,
-    h("button", { class: "btn", onclick: () => { state.set({ bsh: boardSettings().shuffle + 1 }); ctx.rerender(); } }, "Shuffle"),
+    h("button", { class: "btn", onclick: () => { state.set({ bsh: boardSettings().shuffle + 1 }); redraw(); } }, "Shuffle"),
     h("button", {
       class: "btn",
-      onclick: () => { state.set({ bk: boardSettings().k + 1, bfam: null }); ctx.rerender(); },
+      onclick: () => { state.set({ bk: boardSettings().k + 1, bfam: null }); redraw(); },
     }, !compact && boardSettings().count > 1 ? "New rhyme families" : "New rhyme family")
   );
 }
@@ -129,13 +129,15 @@ function toolbar(ctx, compact) {
 const MIN_SIZE = 16; // pixels: never smaller than this (a phone may scroll)
 const MAX_SIZE = 150; // pixels: never bigger than this (on a huge screen)
 
-function fitBoard(board) {
+export function fitBoard(board, min = MIN_SIZE) {
   const groups = [...board.querySelectorAll(".board-group")];
+  // Measured from the layout (offsetTop and offsetHeight), not from how the
+  // cards look right now, because they may still be flying in at a smaller
+  // size when a mode opens.
   const fits = () =>
-    board.scrollHeight <= board.clientHeight + 1 &&
-    groups.every((g) => g.scrollWidth <= g.clientWidth + 1);
+    groups.every((g) => g.offsetTop + g.offsetHeight <= board.clientHeight + 1 && g.scrollWidth <= g.clientWidth + 1);
   // Try sizes halfway between "too big" and "fits" until they're close.
-  let low = MIN_SIZE;
+  let low = min;
   let high = MAX_SIZE;
   while (high - low > 1) {
     const mid = Math.floor((low + high) / 2);
@@ -146,11 +148,24 @@ function fitBoard(board) {
   board.style.setProperty("--word-size", low + "px");
 }
 
-// Used by Lyric Prompt to show a board alongside the prompt.
+// Used by Lyric Prompt to show a board alongside the prompt. Shuffle, Go,
+// and New rhyme family only redraw the board's own cards (they flip in),
+// so the prompt card next to it stays put.
 export function sideBoard(ctx) {
-  const groups = boardData(ctx.bank, ctx.seed, boardSettings());
-  return h("div", { class: "side-board" }, toolbar(ctx, true), boardElement(groups, { compact: true }));
+  const holder = h("div", { class: "side-board" });
+  let board = null;
+  const draw = (flip) => {
+    board = boardElement(boardData(ctx.bank, ctx.seed, boardSettings()), { compact: true });
+    holder.replaceChildren(toolbar(ctx, true, () => draw(true)), board);
+    if (holder.isConnected) fitBoard(board, SIDE_MIN_SIZE);
+    if (flip) board.querySelectorAll(".board-group").forEach(deal);
+  };
+  draw(false);
+  // The mode calls this after the board is on the page and when the window changes size
+  holder.refit = () => board && fitBoard(board, SIDE_MIN_SIZE);
+  return holder;
 }
+const SIDE_MIN_SIZE = 12; // a board beside a prompt can go a little smaller
 
 export const rhymeBoardMode = {
   id: "board",

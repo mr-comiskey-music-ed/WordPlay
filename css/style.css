@@ -322,6 +322,8 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .lanes.battle .flow-word.long { font-size: clamp(2.4rem, 5.5vw, 5.5rem); }
 .flow-next { font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: clamp(1.2rem, 2.2vw, 2.2rem); color: var(--ink-soft); min-height: 1.2em; }
 .fill-line { font-weight: 600; font-size: clamp(1.5rem, 3vw, 2.8rem); max-width: 30ch; }
+/* "say anything, then end on a rhyme for": the open space between the start and the word */
+.fill-land { min-height: 0; margin-top: 0.3rem; }
 .lifeline-list { display: flex; gap: 0.7rem; list-style: none; margin: 0.4rem 0 0; padding: 0; flex-wrap: wrap; justify-content: center; min-height: 1px; }
 /* Lifeline rhymes are plain words (not buttons), with a light underline */
 .lifeline-list li {
@@ -330,7 +332,9 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
   text-decoration: underline 2px var(--ink-line); text-underline-offset: 0.18em;
 }
 .flow-actions, .prompt-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
-.flow-side { min-height: 0; overflow: auto; padding: 2px 30px 30px 2px; }
+/* The board beside Word Flow is sized to fit (fitBoard in rhymeboard.js), so it never scrolls */
+.flow-side { min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 2px 30px 30px 2px; }
+.flow-side .board { flex: 1 1 0; min-height: 0; }
 
 /* ---------- Lyric Prompt ---------- */
 /* The prompt card fills the space above the buttons, so New prompt, Copy
@@ -353,12 +357,26 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .prompt-items.two-col { columns: 2; column-gap: 3rem; }
 .prompt-items.two-col li { break-inside: avoid; }
 .prompt-items .mark { font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 0.7em; color: var(--ink-soft); min-width: 2.2em; }
-.prompt-items li.blank .text { flex: 1; border-bottom: 2px solid rgba(34, 38, 42, 0.3); min-height: 1.2em; }
+/* A blank line to write: a shaded space with a dashed edge and a faint
+   "your line", so it reads as a place to write, not a ruled line */
+.prompt-items li.blank { padding: 0.12em 0 0.3em; }
+.prompt-items li.blank .text {
+  flex: 1; min-height: 1.5em; padding: 0.15em 0.5em;
+  background: rgba(34, 38, 42, 0.06); border: 2px dashed var(--ink-line); border-radius: 5px;
+  font-family: "Barlow Condensed", sans-serif; font-weight: 500; font-size: 0.75em; color: var(--ink-faint);
+  display: flex; align-items: center;
+}
 .prompt-items li.check::before { content: ""; width: 0.75em; height: 0.75em; border: 2px solid var(--ink); border-radius: 3px; flex: none; transform: translateY(0.06em); }
 .layout-chips { display: flex; flex-wrap: wrap; gap: 0.7rem; }
-/* Word lists (like noun + verb) are plain words with a light underline, not buttons */
-.layout-chips { gap: 0.4rem 1.4rem; }
-.layout-chips li { padding: 0.1em 0; text-decoration: underline 2px var(--ink-line); text-underline-offset: 0.18em; }
+/* Word lists (like noun + verb) are plain words with a light underline, not
+   buttons. A word's small label (like "Couplet 1") sits above it, not underlined. */
+.layout-chips { gap: 0.5rem 1.6rem; align-items: flex-end; }
+.layout-chips li { flex-direction: column; align-items: flex-start; gap: 0; padding: 0.1em 0; }
+.layout-chips li .text { text-decoration: underline 2px var(--ink-line); text-underline-offset: 0.18em; }
+.layout-chips .mark { min-width: 0; font-size: 0.6em; line-height: 1.1; }
+/* Groups of words (like Nouns and Verbs) each get a small label above them */
+.prompt-group + .prompt-group { margin-top: 0.5em; }
+.group-label { margin: 0.4em 0 0.1em; font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: calc(clamp(1rem, 1.5vw, 1.4rem) * var(--fit, 1)); color: var(--ink-soft); }
 .layout-endwords { display: grid; grid-template-columns: 1fr 1fr; gap: 0.1rem 2rem; max-width: 34em; }
 .prompt-items.layout-endwords.two-col { columns: auto; }
 .layout-scheme { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.1rem 1.5rem; }
@@ -366,7 +384,8 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 .layout-acrostic li .text { font-size: 1.4em; }
 .prompt-timer { display: flex; gap: 0.5rem; align-items: center; margin-left: 1rem; }
 .prompt-timer .round-timer { margin: 0; }
-.prompt-side { min-width: 0; min-height: 0; overflow: auto; padding: 2px 6px 30px 2px; }
+/* The board beside a prompt is sized to fit (fitBoard in rhymeboard.js), so it never scrolls */
+.prompt-side { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 2px 6px 8px 2px; }
 
 /* ---------- Rhyme Board ---------- */
 /* The board fills the space under the toolbar. rhymeboard.js picks the
@@ -381,7 +400,7 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
   background: var(--paper); color: var(--ink); font-weight: 600; font-family: "Barlow", sans-serif;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
 }
-.board { display: grid; gap: clamp(16px, 2.05vw, 40px); align-items: start; align-content: start; }
+.board { position: relative; display: grid; gap: clamp(16px, 2.05vw, 40px); align-items: start; align-content: start; }
 .board-2 { grid-template-columns: 1fr 1fr; }
 .board-3 { grid-template-columns: 1fr 1fr 1fr; }
 .board-label strong { font-weight: 700; }
@@ -393,12 +412,14 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 /* Near (slant) rhymes: lighter and slanted */
 .board-words li.near { color: var(--ink-faint); font-weight: 600; font-style: italic; }
 .board.compact { grid-template-columns: 1fr; gap: 1.2rem; }
-.board.compact .board-words { font-size: clamp(1.2rem, 2vw, 2rem); }
-.side-board { display: flex; flex-direction: column; gap: 0.8rem; }
+.board.compact .board-words { font-size: var(--word-size, clamp(1.2rem, 2vw, 2rem)); }
+.side-board { display: flex; flex-direction: column; gap: 0.8rem; flex: 1; min-height: 0; }
+.side-board .board { flex: 1 1 0; min-height: 0; }
 .side-board .board-toolbar .board-find { margin-right: 0; }
 
 /* ---------- Bottom of the wall: the beat player and plain links ---------- */
 .wall-bottom {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -408,10 +429,21 @@ svg { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; str
 }
 .wall-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; }
 
+/* The beat player opens above the bottom links from the "Beat" link, on a
+   flat surface like the settings panel. While it's closed it stays on the
+   page (just invisible) so the YouTube player keeps working. */
 .beatbar {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 9;
+  width: max-content; max-width: min(1100px, calc(100vw - 32px));
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-  gap: 8px 20px; padding-top: 4px;
+  gap: 10px 20px; padding: 14px 18px;
+  background: var(--panel); color: var(--panel-text); border-radius: 5px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  transform: translate(-50%, 6px); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
 }
+.beatbar.open { transform: translate(-50%, 0); opacity: 1; visibility: visible; pointer-events: auto; }
+.beatbar :focus-visible { outline-color: var(--panel-text); }
 /* Wide enough for "Pause" so the bar doesn't shift when it switches */
 .bb-play { min-width: 5.2em; }
 .flow-actions .btn-play { min-width: 6.5em; }

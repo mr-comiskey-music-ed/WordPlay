@@ -145,7 +145,7 @@ function download(canvas, name) {
 
 const font = (weight, size) => `${weight} ${size}px Barlow`;
 
-// card = { kicker, title, big, items: [{text, mark, blank, check}], tip, foot, color }
+// card = { kicker, title, big, groups: [{label, items}], items: [{text, mark, blank, check}], tip, foot, color }
 export async function savePromptImage(card) {
   const col = colors();
   const look = await loadLookOrSay(col);
@@ -176,6 +176,21 @@ export async function savePromptImage(card) {
       y += 16;
     }
 
+    // Groups of words (like Nouns and Verbs): a small label, then the words on one line
+    for (const g of card.groups || []) {
+      if (g.label) {
+        ctx.font = '600 34px "Barlow Condensed"';
+        if (real) { ctx.fillStyle = col.soft; ctx.fillText(g.label, left, y); }
+        y += 44;
+      }
+      ctx.font = font(600, 46);
+      for (const line of wrap(ctx, g.items.map((it) => it.text).join(" · "), textW)) {
+        if (real) { ctx.fillStyle = col.ink; ctx.fillText(line, left, y); }
+        y += 58;
+      }
+      y += 12;
+    }
+
     if (card.items && card.items.length) {
       const two = card.items.length > 8;
       const colW = two ? textW / 2 - 20 : textW;
@@ -184,8 +199,26 @@ export async function savePromptImage(card) {
       card.items.forEach((item, i) => {
         const x = left + (two && i >= rows ? colW + 40 : 0);
         const yy = y + (two ? i % rows : i) * 62;
-        const label = item.blank ? "________________________" : item.text;
+        const label = item.blank ? "your line" : item.text;
         const text = item.mark ? `${item.mark}:  ${label}` : (item.check ? "[  ]  " : "") + label;
+        if (real && item.blank) {
+          // A shaded, dashed space to write in (like on screen)
+          ctx.save();
+          ctx.fillStyle = "rgba(34, 38, 42, 0.06)";
+          ctx.strokeStyle = "rgba(34, 38, 42, 0.35)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.roundRect(x, yy - 6, colW, 54, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+          ctx.font = '500 32px "Barlow Condensed"';
+          ctx.fillStyle = col.soft;
+          ctx.fillText(label, x + 14, yy + 6);
+          ctx.font = font(600, 42);
+          return;
+        }
         if (real) {
           ctx.fillStyle = item.blank ? col.soft : col.ink;
           ctx.fillText(wrap(ctx, text, colW)[0], x, yy);
