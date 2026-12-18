@@ -88,4 +88,21 @@ export const BEATS = [
     offset: 0,
     key: null,
   },
+  // The two original placeholder beats (titles, BPMs, and producers are guesses)
+  {
+    title: "Type Beat 1",
+    producer: "Producer TBD",
+    youtube: "C6TOfzGZrkM",
+    bpm: 90,
+    offset: 0,
+    key: null,
+  },
+  {
+    title: "Type Beat 2",
+    producer: "Producer TBD",
+    youtube: "vBM8xzTgcc0",
+    bpm: 90,
+    offset: 0,
+    key: null,
+  },
 ];
