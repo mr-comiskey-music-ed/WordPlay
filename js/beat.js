@@ -53,7 +53,8 @@ function isClock() {
 }
 
 export function bpm() {
-  const fallback = listBeat() ? listBeat().bpm : 90;
+  // A built-in beat with no BPM listed starts at 90 until someone sets it
+  const fallback = (listBeat() && listBeat().bpm) || 90;
   return Math.min(200, Math.max(50, state.num("bpm", fallback)));
 }
 export function barSeconds() {
@@ -395,8 +396,13 @@ function syncControls() {
   // A pasted link needs its BPM and downbeat set, so the timing controls show
   if (c === "yt") showTiming(true);
   const b = listBeat();
-  // Placeholder credits ("Producer TBD") stay off the screen
-  if (b) el.credit.textContent = /tbd/i.test(b.producer) ? "" : `${b.title} | ${b.producer}`;
+  // So does a built-in beat with no BPM listed
+  if (b && !b.bpm && !state.has("bpm")) {
+    showTiming(true);
+    hint("This beat has no BPM listed. Press Listen or Tap tempo, then tap on the 1.");
+  }
+  // Placeholder credits ("Producer TBD") stay off the screen; the title still shows
+  if (b) el.credit.textContent = /tbd/i.test(b.producer) ? b.title : `${b.title} | ${b.producer}`;
   else if (c === "click") el.credit.textContent = "Click track with a one-bar count-in";
   else if (c === "silent") el.credit.textContent = "No sound: the bar count still runs";
   else el.credit.textContent = state.get("yt") ? "Your beat: set the BPM and tap on the 1" : "";

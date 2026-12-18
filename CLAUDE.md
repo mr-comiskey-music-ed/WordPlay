@@ -87,7 +87,7 @@ Lots of rhyming words on screen at once, which has worked well with past classes
 
 ## Beat player (shared by both modes)
 
-- **Built-in type beats:** a curated list (Mr. Comiskey supplies titles and links). Each entry has title, producer credit, YouTube ID, BPM, and an offset for where the 1 lands. Use placeholders until the real list arrives.
+- **Built-in type beats:** a curated list (Mr. Comiskey supplies titles and links). Each entry has title, producer credit, YouTube ID, BPM, and an offset for where the 1 lands. The list lives in `js/beats-list.js`.
 - **Bring your own beat:** paste any YouTube link, then type the BPM or use **tap tempo**, plus "tap on the 1" to set the downbeat.
 - Use the YouTube IFrame API; read the player's current time to keep words lined up with the bar.
 - **Finding the BPM of a pasted video** (`js/tempo.js`): first the video title is checked for a BPM ("140 BPM"). If there isn't one, **Listen** asks Chrome to share the tab's sound for 10 seconds and guesses the BPM from the drums (Chrome asks "Share this tab?" every time; that can't be turned off). Tap tempo and the BPM box still work. The 1 is always set by hand with "Tap on the 1," since guessing the downbeat is unreliable. The video description isn't checked: that needs a YouTube Data API key.
@@ -117,7 +117,7 @@ WordPlay-only details:
 - **Nothing scrolls:** the board beside a prompt or beside Word Flow is also sized to fit (`fitBoard`, measured from the layout so it still works while cards fly in).
 - **Lyric Prompt buttons:** "New prompt: random" (the main button), "New prompt: same type," Back (to earlier prompts, in the page's memory only), Copy prompt, and Rhyme Board. Shuffling the board beside a prompt flips only the board's cards.
 - **Bottom of the wall:** a "Beat" link (in modes with a beat) that opens the beat player just above the links, then Share link, Save as image (Lyric Prompt and Rhyme Board), and Full screen.
-- **Beat player:** Play (outlined), Restart, the bar count, and the beat menu. BPM, Listen, Tap tempo, and Tap on the 1 sit behind a "Beat timing" button (they open on their own for a pasted YouTube link). Placeholder credits ("Producer TBD") aren't shown.
+- **Beat player:** Play (outlined), Restart, the bar count, and the beat menu. BPM, Listen, Tap tempo, and Tap on the 1 sit behind a "Beat timing" button (they open on their own for a pasted YouTube link). Placeholder credits ("Producer TBD") aren't shown (just the beat's title). A built-in beat with no BPM listed (`bpm: null`) opens Beat timing so someone can press Listen or Tap tempo.
 - **New words for everyone** (in Settings) keeps the old link in the browser history and offers Undo.
 - **Save as image** draws a 1920-wide picture in `js/image.js`.
 - Theme is saved in the browser as `wordplay-theme`.
@@ -131,6 +131,6 @@ WordPlay-only details:
 
 ## Open items
 
-- Real type beat list with links and BPMs (Mr. Comiskey)
+- Producer credits and downbeat offsets for the nine type beats in `js/beats-list.js` (Mr. Comiskey added the list on 2026-12-18), and a BPM for "Nosebleeds"
 - Starter content for templates, stems, and story prompts (draft from his slide deck, then he edits)
 - Near rhymes need their own list or rule, since the pronunciation dictionary only matches perfect rhymes
