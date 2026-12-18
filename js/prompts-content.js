@@ -57,7 +57,7 @@ export const TEMPLATES = [
   ["They told me ____", "But I said ____", "Now look at me ____", "While they're still ____"],
   ["The kitchen smells like ____", "The TV's playing ____", "My little brother's yelling ____", "It must be ____"],
   ["Give me a ____ and a ____", "Turn it up to ____", "If you see me ____", "Tell them I was ____"],
-  ["On the court I'm ____", "In the class I'm ____", "On the bus I'm ____", "But on the beat I'm ____"],
+  ["In the hallway I'm ____", "In the class I'm ____", "On the bus I'm ____", "But on the beat I'm ____"],
   ["Roses are ____", "The sky is ____", "My lunch was ____", "And so are ____"],
   ["I got ____ in my pocket", "____ on my mind", "____ in my headphones", "And ____ every time"],
   ["Snow on the ____", "Steam from the ____", "Lights on the ____", "Chicago, you're ____"],
@@ -87,12 +87,12 @@ export const LINE_SETS = [
     "But the smell of that bread makes me find a way",
   ],
   [
-    "Two on the court and the sun going down",
-    "Sneakers squeaking on the only hoop in town",
-    "He crossed me up and I fell on the floor",
-    "Everybody laughing, I'm keeping the score",
-    "Next play I'm moving like I'm made of the wind",
-    "Swish from the corner, now let's begin",
+    "Summer night and the block is alive",
+    "Ice cream truck playing songs from '95",
+    "Somebody's uncle got the grill going strong",
+    "Somebody's speaker got the very same song",
+    "Fire hydrant open and the kids run through",
+    "Grandma on the porch says, I see you",
     "Streetlights flicker, it's time to head in",
     "Tomorrow we'll be back just to do it again",
   ],
@@ -138,7 +138,7 @@ export const FILL_LINES = [
 export const TOPICS = [
   "your favorite food", "a snow day", "the bus ride to school", "your sneakers",
   "a rainy Saturday", "your phone", "a slice of pizza", "the last day of school",
-  "a basketball game", "a video game you love", "your neighborhood", "the weekend",
+  "a sleepover", "a video game you love", "your neighborhood", "the weekend",
   "a road trip", "a summer night", "your headphones", "breakfast", "a lost sock",
   "a superhero with a boring power", "the lunch line", "a talent show",
   "a pet that thinks it's the boss", "a day at the beach", "a field trip gone weird",
@@ -181,7 +181,7 @@ export const POV_SUBJECTS = [
 export const POV_NARRATORS = [
   "the villain", "your grandma", "your phone", "a pigeon on the L tracks",
   "the school bus", "a lost sneaker", "the last slice of pizza", "a traffic cone",
-  "your alarm clock", "the class pet", "a basketball", "the moon",
+  "your alarm clock", "the class pet", "a backpack", "the moon",
   "a vending machine", "the cafeteria tray", "a snowflake",
 ];
 
@@ -226,7 +226,7 @@ export const REVERSE_ENDINGS = [
 
 export const SENSE_SETTINGS = [
   "a summer street festival", "the school cafeteria", "a snow day",
-  "a basketball court at sunset", "a kitchen on a holiday", "the beach in July",
+  "a rooftop at sunset", "a kitchen on a holiday", "the beach in July",
   "a thunderstorm", "a movie theater", "a bakery", "a train ride downtown",
   "a county fair", "a campfire",
 ];
