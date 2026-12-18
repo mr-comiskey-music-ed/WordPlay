@@ -4,6 +4,7 @@
 import { state } from "./state.js";
 import { rng, pick } from "./rng.js";
 import { CATEGORIES, TYPES, TYPE_BY_ID, CAT_BY_ID } from "./prompt-types.js";
+import { SPREAD_OUT } from "./prompts-content.js";
 import { flowSettings } from "./wordflow.js";
 import { sideBoard, boardPanel } from "./rhymeboard.js";
 import { savePromptImage } from "./image.js";
@@ -30,15 +31,38 @@ function pickType(r, setting) {
   return pick(r, choices);
 }
 
-// Builds the current prompt card.
-export function currentPrompt(ctx) {
-  const s = promptSettings();
-  const r = rng(ctx.seed, "prompt", s.n, s.type);
+// Draws prompt number n. "attempt" is 0 the first time; a higher number gives a
+// different draw (used to skip a prompt that's too much like the last ones).
+function drawPrompt(ctx, s, n, attempt) {
+  const r = attempt ? rng(ctx.seed, "prompt", n, s.type, attempt) : rng(ctx.seed, "prompt", n, s.type);
   const type = pickType(r, s.type);
-  const cat = CAT_BY_ID[type.cat];
   const card = type.make({
     r, b: ctx.bank, bars: s.bars, seed: ctx.seed, own: s.own, flow: flowSettings(ctx.bank),
   });
+  return { type, card };
+}
+
+// Which "spread out" themes a prompt is about (see SPREAD_OUT in prompts-content.js)
+function themesOf(card) {
+  const text = JSON.stringify(card).toLowerCase();
+  return SPREAD_OUT.filter((t) => t.words.test(text)).map((t) => t.name);
+}
+
+// Builds the current prompt card. If the last two prompts were about the same
+// theme (like sports), it draws again so the same theme doesn't come up back to
+// back. Everything is still seeded, so the whole class sees the same prompts.
+export function currentPrompt(ctx) {
+  const s = promptSettings();
+  const recent = new Set();
+  for (let back = 1; back <= 2 && s.n - back >= 0; back++) {
+    themesOf(drawPrompt(ctx, s, s.n - back, 0).card).forEach((t) => recent.add(t));
+  }
+  let drawn = drawPrompt(ctx, s, s.n, 0);
+  for (let attempt = 1; attempt <= 10 && themesOf(drawn.card).some((t) => recent.has(t)); attempt++) {
+    drawn = drawPrompt(ctx, s, s.n, attempt);
+  }
+  const { type, card } = drawn;
+  const cat = CAT_BY_ID[type.cat];
   return {
     ...card,
     typeId: type.id,
