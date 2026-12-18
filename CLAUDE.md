@@ -131,6 +131,6 @@ WordPlay-only details:
 
 ## Open items
 
-- Producer credits and downbeat offsets for the nine type beats in `js/beats-list.js` (Mr. Comiskey added the list on 2026-12-18), and a BPM for "Nosebleeds"
+- Producer credits and downbeat offsets for the type beats in `js/beats-list.js` (Mr. Comiskey added nine on 2026-12-18), a BPM for "Nosebleeds", and real titles and BPMs for the two placeholder beats at the end of the list (keep them)
 - Starter content for templates, stems, and story prompts (draft from his slide deck, then he edits)
 - Near rhymes need their own list or rule, since the pronunciation dictionary only matches perfect rhymes
