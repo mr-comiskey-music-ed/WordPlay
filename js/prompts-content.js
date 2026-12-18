@@ -138,7 +138,7 @@ export const FILL_LINES = [
 export const TOPICS = [
   "your favorite food", "a snow day", "the bus ride to school", "your sneakers",
   "a rainy Saturday", "your phone", "a slice of pizza", "the last day of school",
-  "a sleepover", "a video game you love", "your neighborhood", "the weekend",
+  "a basketball game", "a video game you love", "your neighborhood", "the weekend",
   "a road trip", "a summer night", "your headphones", "breakfast", "a lost sock",
   "a superhero with a boring power", "the lunch line", "a talent show",
   "a pet that thinks it's the boss", "a day at the beach", "a field trip gone weird",
@@ -226,7 +226,7 @@ export const REVERSE_ENDINGS = [
 
 export const SENSE_SETTINGS = [
   "a summer street festival", "the school cafeteria", "a snow day",
-  "a rooftop at sunset", "a kitchen on a holiday", "the beach in July",
+  "a basketball court at sunset", "a kitchen on a holiday", "the beach in July",
   "a thunderstorm", "a movie theater", "a bakery", "a train ride downtown",
   "a county fair", "a campfire",
 ];
@@ -234,4 +234,14 @@ export const SENSE_SETTINGS = [
 export const QUESTION_THEMES = [
   "the future", "dreams", "the world", "outer space", "your city in 50 years",
   "animals", "music", "time travel", "the ocean", "robots",
+];
+
+// Themes that shouldn't come up in prompts back to back. If either of the last
+// two prompts matched a theme, the next prompt skips that theme. Add a theme
+// here (a name and the words that give it away) to spread it out too.
+export const SPREAD_OUT = [
+  {
+    name: "sports",
+    words: /\b(basketball|baseball|football|soccer|court|hoop|dunk|coach|championship|big game|gym|trophy|sports?|jersey|stadium|playoffs?)\b/,
+  },
 ];
